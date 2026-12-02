@@ -57,6 +57,7 @@ const I18N = {
     admin_only: "Administrator access only.",
     admin_login_failed: "Invalid login name or password.",
     admin_login_network_error: "Cannot reach the server. Please try again.",
+    admin_login_server_error: "Server error. Please make sure the database service is running.",
 
     // 个人主页 / 管理主页
     welcome_back: "Welcome back.",
@@ -240,6 +241,7 @@ const I18N = {
     admin_only: "仅限管理员访问。",
     admin_login_failed: "员工登录名或密码错误。",
     admin_login_network_error: "无法连接服务器，请稍后重试。",
+    admin_login_server_error: "服务器错误，请确认数据库服务已启动。",
 
     // 个人主页 / 管理主页
     welcome_back: "欢迎回来。",
@@ -894,7 +896,11 @@ function initAdminLogin() {
         window.location.href = data.redirect || "admin.html";
         return;
       }
-      showAdminLoginError(errorBox, data.error || t("admin_login_failed"));
+      if (typeof data.error === "string") {
+        showAdminLoginError(errorBox, data.error);                     // 后端明确拒绝（如密码错误）
+      } else {
+        showAdminLoginError(errorBox, t("admin_login_server_error"));  // 非预期响应，多为服务器/数据库故障
+      }
     } catch (_err) {
       showAdminLoginError(errorBox, t("admin_login_network_error"));
     } finally {
@@ -907,6 +913,31 @@ function showAdminLoginError(box, message) {
   if (!box) return;
   box.textContent = message;
   box.hidden = false;
+}
+
+// ==================================================================
+// 管理页登录守卫：受保护页面先校验会话，未登录则跳回登录页
+// ==================================================================
+async function guardAdminPages() {
+  const requiredRole = document.body.dataset.requireRole;
+  if (!requiredRole) return;                    // 非受保护页面，直接放行
+
+  // 先整体隐藏，避免未登录时页面内容闪一下再跳走
+  document.documentElement.style.visibility = "hidden";
+  try {
+    const res = await fetch("../backend/api/session_check.php", {
+      headers: { "Accept": "application/json" },
+      credentials: "same-origin",
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok || !data.employee || data.employee.role !== requiredRole) {
+      throw new Error("unauthorized");
+    }
+    document.documentElement.style.visibility = "";  // 通过：恢复显示
+  } catch (_err) {
+    // 未登录或角色不符：用 replace 跳转，避免“后退”又回到受保护页
+    window.location.replace("admin-login.html");
+  }
 }
 
 // ==================================================================
@@ -1841,6 +1872,7 @@ function initAdminStats() {
 // 页面加载后按当前页面分派初始化
 // ==================================================================
 document.addEventListener("DOMContentLoaded", () => {
+  guardAdminPages();
   applyI18n();
   mountLangToggle();
   initAuth();
