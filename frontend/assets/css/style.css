@@ -45,6 +45,7 @@
   --text: #3b2f27;
   --muted: #8a7a6d;        /* 次要文字 */
   --line: #e7ddd0;         /* 输入框边框 */
+  --danger: #c0392b;       /* 错误提示 */
 }
 
 * {
@@ -58,6 +59,13 @@ body {
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
+}
+
+/* ===== 表单错误提示 ===== */
+.form-error {
+  margin: 0 0 12px;
+  color: var(--danger);
+  font-size: 0.9rem;
 }
 
 /* ===== 右上角操作区（首页登录/注册入口） ===== */

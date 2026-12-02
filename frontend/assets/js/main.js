@@ -55,6 +55,8 @@ const I18N = {
     login_switch: "Don't have an account? <a href=\"signup.html\">Sign up</a>",
     signup_switch: "Already have an account? <a href=\"login.html\">Log in</a>",
     admin_only: "Administrator access only.",
+    admin_login_failed: "Invalid login name or password.",
+    admin_login_network_error: "Cannot reach the server. Please try again.",
 
     // 个人主页 / 管理主页
     welcome_back: "Welcome back.",
@@ -236,6 +238,8 @@ const I18N = {
     login_switch: "还没有账号？<a href=\"signup.html\">立即注册</a>",
     signup_switch: "已有账号？<a href=\"login.html\">去登录</a>",
     admin_only: "仅限管理员访问。",
+    admin_login_failed: "员工登录名或密码错误。",
+    admin_login_network_error: "无法连接服务器，请稍后重试。",
 
     // 个人主页 / 管理主页
     welcome_back: "欢迎回来。",
@@ -856,21 +860,53 @@ const ADMIN_INGREDIENTS = Catalog.ingredients;
 const ADMIN_RECIPES = Catalog.snapshot().recipes;
 
 // ==================================================================
-// 管理员登录（无注册，仅跳转）
+// 管理员登录：提交到 PHP 后端校验（session 由服务端维护）
 // ==================================================================
 function initAdminLogin() {
   const form = document.getElementById("admin-login-form");
   if (!form) return;
   const loginName = form.elements.login_name;
+  const errorBox = document.getElementById("admin-login-error");
   loginName.addEventListener("input", () => loginName.setCustomValidity(""));
-  form.addEventListener("submit", e => {
+
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
     loginName.value = loginName.value.trim();
     loginName.setCustomValidity(loginName.value ? "" : t("required_login"));
     if (!form.reportValidity()) return;
-    // Future PHP authentication uses Employee.login_name and password_hash.
-    window.location.href = "admin.html";
+
+    if (errorBox) { errorBox.hidden = true; errorBox.textContent = ""; }
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+
+    try {
+      const res = await fetch("../backend/api/admin_login.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          login_name: loginName.value,
+          password: form.elements.password.value,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        window.location.href = data.redirect || "admin.html";
+        return;
+      }
+      showAdminLoginError(errorBox, data.error || t("admin_login_failed"));
+    } catch (_err) {
+      showAdminLoginError(errorBox, t("admin_login_network_error"));
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
   });
+}
+
+function showAdminLoginError(box, message) {
+  if (!box) return;
+  box.textContent = message;
+  box.hidden = false;
 }
 
 // ==================================================================
