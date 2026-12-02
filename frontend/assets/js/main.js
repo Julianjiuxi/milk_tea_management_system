@@ -941,6 +941,31 @@ async function guardAdminPages() {
 }
 
 // ==================================================================
+// 退出登录：调用后端销毁会话，再离开页面
+// ==================================================================
+function initLogout() {
+  const triggers = document.querySelectorAll("[data-logout]");
+  if (triggers.length === 0) return;
+
+  triggers.forEach((el) => {
+    el.addEventListener("click", async (e) => {
+      e.preventDefault();
+      try {
+        await fetch("../backend/api/logout.php", {
+          method: "POST",
+          headers: { "Accept": "application/json" },
+          credentials: "same-origin",
+        });
+      } catch (_err) {
+        // 即使请求失败也照常离开，避免用户卡在管理页
+      } finally {
+        window.location.replace("index.html");
+      }
+    });
+  });
+}
+
+// ==================================================================
 // 管理员选店页
 // ==================================================================
 function initAdminStores() {
@@ -1876,6 +1901,7 @@ document.addEventListener("DOMContentLoaded", () => {
   applyI18n();
   mountLangToggle();
   initAuth();
+  initLogout();
   initStores();
   initMenu();
   initOrders();
