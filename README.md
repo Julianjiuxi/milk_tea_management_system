@@ -191,13 +191,16 @@
 ```
 milk_tea_management_system/
 ├── README.md          # 项目总纲（本文档）
-├── docs/              # ER 图与设计文档
+├── .gitignore         # Git 忽略规则
+├── frontend/          # 静态页面（已实现）
+├── backend/           # PHP 业务层与 API
 ├── sql/               # 建表脚本与可复现导入数据
-├── web/               # PHP 业务系统与页面
-└── sim/               # 可选：仿真器与优化器
+├── docs/              # ER 图、范式论证与设计文档
+├── tests/             # 测试
+└── sim/               # 可选：仿真器与 LP 优化器
 ```
 
-> 上述为后端与仿真的计划目录。当前已实现的静态页面在 `frontend/`，逻辑校验用例在 `tests/`。
+> 当前已实现：`frontend/` 静态页面与 `tests/` 逻辑校验用例。`backend/`、`sql/`、`docs/`、`sim/` 已建立目录骨架，随后续开发逐步填充，当前正进入 `backend/`。
 
 ### 当前静态页面（2026-11-30）
 
