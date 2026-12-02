@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coffeeciaga · Admin · Stores</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <!-- 返回管理员主页 -->
+  <a class="back-link" href="admin.html">&larr; <span data-i18n="back">Back</span></a>
+
+  <main class="page-wrap wide">
+    <h2 class="page-title" data-i18n="title_stores">Stores</h2>
+
+    <!-- 搜索栏：静态过滤（后端就绪后换成接口查询） -->
+    <div class="search-bar">
+      <input id="admin-store-search" type="text" placeholder="Search by store or location…" data-i18n-ph="ph_search_store">
+    </div>
+
+    <!-- 店铺列表：由 main.js 注入演示数据；点击进入该店的管理菜单 -->
+    <ul id="admin-store-list" class="list"></ul>
+  </main>
+
+  <script src="assets/js/catalog.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

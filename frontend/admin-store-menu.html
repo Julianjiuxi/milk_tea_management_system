@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coffeeciaga · Admin · Store Menu</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body class="menu-body">
+  <!-- 顶部：返回选店 + 当前店铺名 + 右上角 Staff / Summary -->
+  <header class="menu-header">
+    <a class="back-link back-link-inline" href="admin-stores.html">&larr; <span data-i18n="back">Back</span></a>
+    <h2 id="admin-store-name" class="menu-store-name" data-i18n="store_default">Store</h2>
+    <div class="admin-header-actions">
+      <a id="btn-maintenance" class="btn btn-outline btn-sm" href="admin-maintenance.html" data-i18n="btn_maintenance">Maintenance</a>
+      <button id="btn-staff" class="btn btn-outline btn-sm" type="button" data-i18n="btn_staff">Staff</button>
+      <button id="btn-summary" class="btn btn-solid btn-sm" type="button" data-i18n="btn_summary">Summary</button>
+    </div>
+  </header>
+
+  <!-- 菜单主体：左侧饮品列表 + 右侧分类选项卡（管理员视角，点击只查看构成） -->
+  <main class="menu-layout">
+    <section class="menu-list" id="admin-menu-list"></section>
+    <aside class="menu-tabs" id="admin-menu-tabs"></aside>
+  </main>
+
+  <!-- 菜品构成浮窗：显示配方与各原料当前库存 -->
+  <div class="modal-mask" id="recipe-mask">
+    <div class="modal-dialog">
+      <h3 id="recipe-title" class="modal-title" data-i18n="recipe_title">Recipe</h3>
+      <ul id="recipe-list" class="recipe-list"></ul>
+      <button class="btn btn-solid btn-block" id="recipe-close" type="button" data-i18n="btn_close">Close</button>
+    </div>
+  </div>
+
+  <!-- 汇总抽屉：当前店铺所有原料库存（进度条 + 三个阈值 + 可滑动设置） -->
+  <div class="drawer-mask" id="drawer-mask"></div>
+  <aside class="drawer" id="summary-drawer">
+    <div class="drawer-head">
+      <h3 data-i18n="drawer_ing_summary">Ingredient Summary</h3>
+      <button class="drawer-x" id="summary-close" type="button">×</button>
+    </div>
+    <p class="drawer-hint" data-i18n-html="drawer_hint">
+      Bars show on-hand / capacity. Markers: Capacity, Reserve Level, Reorder Point.<br>
+      <strong>Reserve Level</strong>: stock that must stay after any transfer out.
+      <strong>Reorder Point</strong>: level that triggers a replenishment request.
+    </p>
+    <ul class="inv-list" id="inv-list"></ul>
+    <div class="drawer-footer">
+      <button class="btn btn-solid btn-block" id="confirm-changes" type="button" data-i18n="btn_confirm_changes" disabled>Confirm Changes</button>
+    </div>
+  </aside>
+
+  <!-- 员工抽屉：姓名 / 登录名 / 职位 / 负责的分类 -->
+  <aside class="drawer" id="staff-drawer">
+    <div class="drawer-head">
+      <h3 data-i18n="btn_staff">Staff</h3>
+      <button class="drawer-x" id="staff-close" type="button">×</button>
+    </div>
+    <ul class="staff-list" id="staff-list"></ul>
+  </aside>
+
+  <!-- 阈值变更确认弹窗 -->
+  <div class="modal-mask" id="confirm-mask">
+    <div class="modal-dialog">
+      <h3 class="modal-title" data-i18n="confirm_changes_title">Confirm Changes</h3>
+      <ul id="confirm-list" class="confirm-list"></ul>
+      <div class="confirm-actions">
+        <button class="btn btn-outline" id="confirm-cancel" type="button" data-i18n="btn_cancel">Cancel</button>
+        <button class="btn btn-solid" id="confirm-ok" type="button" data-i18n="btn_confirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/js/catalog.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

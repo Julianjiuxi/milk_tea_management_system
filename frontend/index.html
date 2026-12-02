@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coffeeciaga · Home</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <!-- 左上角：管理员入口 + 语言切换 -->
+  <div class="topbar-left">
+    <a class="btn btn-ghost" href="admin-login.html" data-i18n="nav_admin">Admin</a>
+    <button class="btn btn-ghost" id="lang-toggle" type="button">中文</button>
+  </div>
+
+  <!-- 右上角：注册 / 登录入口 -->
+  <div class="topbar">
+    <a class="btn btn-outline" href="signup.html" data-i18n="btn_signup">Sign up</a>
+    <a class="btn btn-solid" href="login.html" data-i18n="btn_login">Log in</a>
+  </div>
+
+  <!-- 首页主体：大 Logo + 标语 -->
+  <main class="hero">
+    <h1 class="logo" data-i18n="brand">Coffeeciaga</h1>
+    <p class="slogan" data-i18n="slogan">Brewed fresh, every cup.</p>
+  </main>
+
+  <script src="assets/js/catalog.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

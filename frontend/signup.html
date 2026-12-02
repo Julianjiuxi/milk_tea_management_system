@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coffeeciaga · Sign up</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <!-- 返回首页 -->
+  <a class="back-link" href="index.html">&larr; <span data-i18n="back">Back</span></a>
+
+  <!-- 注册表单 -->
+  <main class="auth-wrap">
+    <section class="auth-card">
+      <h1 class="logo logo-sm" data-i18n="brand">Coffeeciaga</h1>
+      <h2 class="auth-title" data-i18n="auth_signup_title">Sign up</h2>
+
+      <form id="signup-form" method="post">
+        <div class="field">
+          <label for="signup-name" data-i18n="field_name">Name</label>
+          <input id="signup-name" name="name" type="text" autocomplete="name" maxlength="100" placeholder="Enter your name" data-i18n-ph="ph_name" required>
+        </div>
+        <div class="field">
+          <label for="signup-phone" data-i18n="field_phone">Phone number</label>
+          <input id="signup-phone" name="phone" type="tel" autocomplete="tel" maxlength="24" placeholder="Enter your phone number" data-i18n-ph="ph_phone" required>
+        </div>
+        <div class="field">
+          <label for="signup-password" data-i18n="field_password">Password</label>
+          <input id="signup-password" name="password" type="password" autocomplete="new-password" placeholder="Enter your password" data-i18n-ph="ph_password" required>
+        </div>
+        <div class="field">
+          <label for="signup-confirm" data-i18n="field_confirm">Confirm password</label>
+          <input id="signup-confirm" name="password_confirmation" type="password" autocomplete="new-password" placeholder="Repeat your password" data-i18n-ph="ph_confirm" required>
+        </div>
+        <button class="btn btn-solid btn-block" type="submit" data-i18n="btn_signup">Sign up</button>
+      </form>
+
+      <!-- 小字切换：跳转登录 -->
+      <p class="auth-switch" data-i18n-html="signup_switch">Already have an account? <a href="login.html">Log in</a></p>
+    </section>
+  </main>
+
+  <script src="assets/js/catalog.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

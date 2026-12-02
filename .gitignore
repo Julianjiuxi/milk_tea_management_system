@@ -1,0 +1,30 @@
+# ===== 操作系统 =====
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# ===== 编辑器 / IDE =====
+.vscode/
+.idea/
+*.swp
+*~
+
+# ===== Node（tests 目录依赖） =====
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# ===== PHP / Composer（后端） =====
+/backend/vendor/
+composer.phar
+
+# ===== 环境与密钥（严禁提交） =====
+.env
+.env.*
+*.local.php
+
+# ===== 运行时产物 / 日志 =====
+*.log
+/tmp/
+
+# 注意：frontend/assets/fonts/*.woff2 属于项目内置资源，需要提交，切勿忽略。

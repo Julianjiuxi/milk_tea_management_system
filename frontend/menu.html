@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coffeeciaga · Menu</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body class="menu-body">
+  <!-- 顶部：返回选店 + 当前店铺名 -->
+  <header class="menu-header">
+    <a class="back-link back-link-inline" href="stores.html">&larr; <span data-i18n="back">Back</span></a>
+    <h2 id="menu-store-name" class="menu-store-name" data-i18n="store_default">Store</h2>
+  </header>
+
+
+  <!-- 菜单主体：左侧饮品列表 + 右侧分类选项卡 -->
+  <main class="menu-layout">
+    <section class="menu-list" id="menu-list"></section>
+
+    <aside class="menu-tabs" id="menu-tabs"></aside>
+  </main>
+
+  <!-- 底部悬浮购物车条：点击向上弹出半屏 -->
+  <div class="cart-bar" id="cart-bar">
+    <span class="cart-bar-icon">🛒</span>
+    <span class="cart-bar-count" id="cart-count">0 items</span>
+    <span class="cart-bar-total" id="cart-total">¥0</span>
+  </div>
+
+  <!-- 购物车半屏弹层 -->
+  <div class="sheet-mask" id="sheet-mask"></div>
+  <section class="cart-sheet" id="cart-sheet">
+    <div class="sheet-handle"></div>
+    <h3 class="sheet-title" data-i18n="sheet_title">Your Cart</h3>
+    <ul class="cart-items" id="cart-items"></ul>
+    <div class="sheet-footer">
+      <div class="sheet-total">
+        <span data-i18n="label_total">Total</span>
+        <span id="sheet-total">¥0</span>
+      </div>
+      <button class="btn btn-solid btn-block" id="checkout-btn" type="button" data-i18n="btn_confirm_order">Confirm Order</button>
+    </div>
+  </section>
+
+  <!-- 下单成功界面（点击确认下单后弹出） -->
+  <div class="success-mask" id="success-mask">
+    <div class="success-dialog">
+      <div class="success-icon">✓</div>
+      <h3 class="success-title" data-i18n="success_title">Order Placed!</h3>
+      <p class="success-sub" data-i18n="success_sub">Thanks for your order.</p>
+
+      <!-- 订单元信息：编号 / 门店 / 下单时间 -->
+      <div class="order-meta" id="success-meta">
+        <div class="order-meta-row"><span data-i18n="meta_order_no">Order No.</span><span id="success-order-no">—</span></div>
+        <div class="order-meta-row"><span data-i18n="meta_store">Store</span><span id="success-store">—</span></div>
+        <div class="order-meta-row"><span data-i18n="meta_placed_at">Placed at</span><span id="success-time">—</span></div>
+      </div>
+
+      <ul class="success-items" id="success-items"></ul>
+      <div class="success-total">
+        <span data-i18n="label_total">Total</span>
+        <span id="success-total">¥0</span>
+      </div>
+      <!-- 查看订单 + 返回主页 -->
+      <a class="btn btn-solid btn-block" id="success-view-order" href="orders.html" data-i18n="btn_view_order">View Order</a>
+      <a class="btn btn-ghost btn-block" href="profile.html" data-i18n="btn_back_home">Back to Home</a>
+    </div>
+  </div>
+
+  <!-- 下单失败界面：整单原料需求不足或菜单不可用时整单失败 -->
+  <div class="success-mask" id="fail-mask">
+    <div class="success-dialog">
+      <div class="success-icon fail-icon">✕</div>
+      <h3 class="success-title" data-i18n="fail_title">Order Failed</h3>
+      <p class="success-sub" data-i18n="fail_sub">Your order could not be placed. Review the details below.</p>
+
+      <!-- 列出整单所需原料、需求量与现有量 -->
+      <ul class="fail-items" id="fail-items"></ul>
+      <p class="fail-note" data-i18n="fail_note">Please adjust the quantities and try again.</p>
+
+      <button class="btn btn-solid btn-block" id="fail-close" type="button" data-i18n="btn_back_menu">Back to Menu</button>
+    </div>
+  </div>
+
+  <script src="assets/js/catalog.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

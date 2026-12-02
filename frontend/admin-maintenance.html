@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coffeeciaga · Maintenance</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body class="maintenance-body">
+  <header class="maintenance-header">
+    <a class="back-link back-link-inline" href="admin.html" data-i18n="back">Back</a>
+    <a class="maintenance-brand" href="admin.html">Coffeeciaga</a>
+    <button class="btn btn-outline btn-sm" id="lang-toggle" type="button">中文</button>
+  </header>
+
+  <main class="maintenance-wrap">
+    <div class="maintenance-heading">
+      <div>
+        <p class="maintenance-eyebrow" data-i18n="admin_console">Administrator Console</p>
+        <h1 data-i18n="maintenance_title">Menu &amp; Staff Maintenance</h1>
+        <p class="maintenance-intro" data-i18n="maintenance_intro">Keep each store's menu and team ready for the next order.</p>
+      </div>
+      <a class="btn btn-outline" id="maintenance-preview" href="admin-store-menu.html" data-i18n="maintenance_view">View store</a>
+    </div>
+
+    <div class="maintenance-toolbar">
+      <div class="field maintenance-store-field">
+        <label for="maintenance-store" data-i18n="meta_store">Store</label>
+        <select id="maintenance-store"></select>
+      </div>
+      <p class="maintenance-local-note" data-i18n="maintenance_local">Demo changes are saved in this browser.</p>
+    </div>
+    <p id="maintenance-feedback" class="maintenance-feedback" role="status" aria-live="polite" hidden></p>
+
+    <div class="maintenance-tabs" role="tablist" aria-label="Maintenance">
+      <button id="tab-catalog" class="stats-tab active" type="button" role="tab" aria-selected="true" aria-controls="maintenance-catalog" data-maint-tab="catalog" data-i18n="maintenance_catalog">Menu &amp; Recipes</button>
+      <button id="tab-staff" class="stats-tab" type="button" role="tab" aria-selected="false" aria-controls="maintenance-staff" data-maint-tab="staff" data-i18n="maintenance_staff">Staff &amp; Categories</button>
+    </div>
+
+    <section id="maintenance-catalog" class="maintenance-grid" role="tabpanel" aria-labelledby="tab-catalog">
+      <aside class="maintenance-picker">
+        <div class="maintenance-picker-head">
+          <h2 data-i18n="maintenance_drinks">Drinks</h2>
+          <button id="new-drink" class="btn btn-outline btn-sm" type="button" data-i18n="maintenance_add_drink">Add drink</button>
+        </div>
+        <div class="search-bar">
+          <label class="sr-only" for="maintenance-search" data-i18n="maintenance_search">Search drinks</label>
+          <input id="maintenance-search" type="search" placeholder="Search drinks" data-i18n-ph="maintenance_search">
+        </div>
+        <div id="maintenance-drinks" class="maintenance-records"></div>
+      </aside>
+
+      <form id="drink-editor" class="maintenance-editor">
+        <div class="maintenance-editor-head">
+          <h2 id="drink-editor-title" data-i18n="maintenance_edit_drink">Edit drink</h2>
+          <span id="drink-record-id" class="maintenance-record-id"></span>
+        </div>
+        <fieldset class="maintenance-section">
+          <legend data-i18n="maintenance_details">Drink details</legend>
+          <p class="maintenance-hint" data-i18n="maintenance_global">Name, category, description and recipe are shared by all stores.</p>
+          <div class="maintenance-fields">
+            <div class="field">
+              <label for="drink-name" data-i18n="maintenance_drink_name">Drink name</label>
+              <input id="drink-name" name="name" type="text" maxlength="100" required>
+            </div>
+            <div class="field">
+              <label for="drink-category" data-i18n="maintenance_category">Category</label>
+              <select id="drink-category" required></select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="drink-description" data-i18n="maintenance_description">Description</label>
+            <textarea id="drink-description" rows="2" maxlength="500"></textarea>
+          </div>
+        </fieldset>
+
+        <fieldset class="maintenance-section">
+          <legend data-i18n="maintenance_store_menu">This store's menu</legend>
+          <div class="maintenance-fields">
+            <div class="field">
+              <label for="drink-price" data-i18n="maintenance_price">Price (¥)</label>
+              <input id="drink-price" type="number" min="0.01" max="99999.99" step="0.01" required>
+            </div>
+            <label class="maintenance-check maintenance-availability">
+              <input id="drink-available" type="checkbox">
+              <span data-i18n="maintenance_available">Available on this store's menu</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="maintenance-section">
+          <legend data-i18n="maintenance_recipe">Recipe per standard cup</legend>
+          <p class="maintenance-hint" data-i18n="maintenance_recipe_hint">Use each ingredient once. Amounts must be positive, with up to three decimal places.</p>
+          <div id="recipe-editor-rows"></div>
+          <button id="add-recipe-row" class="btn btn-outline btn-sm" type="button" data-i18n="maintenance_add_ingredient">Add ingredient</button>
+        </fieldset>
+        <div class="maintenance-form-actions">
+          <button class="btn btn-outline" id="cancel-drink" type="button" data-i18n="maintenance_discard">Discard changes</button>
+          <button class="btn btn-solid" type="submit" data-i18n="maintenance_save_drink">Save drink &amp; recipe</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="maintenance-staff" class="maintenance-grid" role="tabpanel" aria-labelledby="tab-staff" hidden>
+      <aside class="maintenance-picker">
+        <div class="maintenance-picker-head"><h2 data-i18n="btn_staff">Staff</h2></div>
+        <p class="maintenance-hint" data-i18n="maintenance_team_hint">Select a member of this store's team.</p>
+        <div id="maintenance-employees" class="maintenance-records"></div>
+      </aside>
+      <form id="employee-editor" class="maintenance-editor">
+        <div class="maintenance-editor-head">
+          <h2 data-i18n="maintenance_edit_staff">Edit staff member</h2>
+          <span id="employee-record-id" class="maintenance-record-id"></span>
+        </div>
+        <fieldset class="maintenance-section">
+          <legend data-i18n="maintenance_staff_details">Employee details</legend>
+          <div class="maintenance-fields">
+            <div class="field">
+              <label for="employee-name" data-i18n="field_name">Name</label>
+              <input id="employee-name" type="text" maxlength="100" required>
+            </div>
+            <div class="field">
+              <label for="employee-login" data-i18n="field_login_name">Employee login name</label>
+              <input id="employee-login" type="text" maxlength="100" autocomplete="off" required>
+            </div>
+          </div>
+          <div class="field">
+            <label for="employee-role" data-i18n="maintenance_role">Role</label>
+            <select id="employee-role" required></select>
+          </div>
+        </fieldset>
+        <fieldset class="maintenance-section">
+          <legend data-i18n="maintenance_assigned">Assigned drink categories</legend>
+          <p class="maintenance-hint" data-i18n="maintenance_skills_hint">A staff member can make drinks in any of their assigned categories.</p>
+          <div id="employee-categories" class="maintenance-skills"></div>
+        </fieldset>
+        <div class="maintenance-form-actions">
+          <button class="btn btn-outline" id="cancel-employee" type="button" data-i18n="maintenance_discard">Discard changes</button>
+          <button class="btn btn-solid" type="submit" data-i18n="maintenance_save_staff">Save staff member</button>
+        </div>
+      </form>
+    </section>
+  </main>
+  <script src="assets/js/catalog.js"></script>
+  <script src="assets/js/main.js"></script>
+  <script src="assets/js/maintenance.js"></script>
+</body>
+</html>

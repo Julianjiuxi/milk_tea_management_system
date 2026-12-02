@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coffeeciaga · Admin · Statistics</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <!-- 返回管理员主页 -->
+  <a class="back-link" href="admin.html">&larr; <span data-i18n="back">Back</span></a>
+
+  <main class="page-wrap wide">
+    <h2 class="page-title" data-i18n="title_statistics">Statistics</h2>
+
+    <!-- 三个面板切换按钮 -->
+    <div class="stats-tabs">
+      <button class="stats-tab active" data-panel="ingredient" type="button" data-i18n="tab_ingredient">Ingredient Status</button>
+      <button class="stats-tab" data-panel="sales" type="button" data-i18n="tab_sales">Sales</button>
+      <button class="stats-tab" data-panel="transfer" type="button" data-i18n="tab_transfer">Transfer</button>
+    </div>
+
+    <!-- 面板一：原料情况（按原料 / 店铺筛选，展示 7 天库存变化） -->
+    <section class="stats-panel" id="panel-ingredient">
+      <div class="filter-row">
+        <select id="ing-filter-ing"></select>
+        <select id="ing-filter-store"></select>
+      </div>
+      <div id="ing-result"></div>
+    </section>
+
+    <!-- 面板二：销量（按种类 / 饮品 / 店铺筛选，展示 7 天日均销量） -->
+    <section class="stats-panel hidden" id="panel-sales">
+      <div class="filter-row">
+        <select id="sales-dim">
+          <option value="drink" data-i18n="dim_drink">By drink</option>
+          <option value="category" data-i18n="dim_category">By category</option>
+          <option value="store" data-i18n="dim_store">By store</option>
+        </select>
+        <select id="sales-target"></select>
+      </div>
+      <div id="sales-result"></div>
+    </section>
+
+    <!-- 面板三：转运（按店铺 / 原料筛选，展示 7 天签收数量与运输时间） -->
+    <section class="stats-panel hidden" id="panel-transfer">
+      <div class="filter-row">
+        <select id="tr-store"></select>
+        <select id="tr-ing"></select>
+      </div>
+      <div id="tr-result"></div>
+    </section>
+  </main>
+
+  <script src="assets/js/catalog.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

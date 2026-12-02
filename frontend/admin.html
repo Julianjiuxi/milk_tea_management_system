@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coffeeciaga · Admin</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <!-- 右上角：退出登录 -->
+  <div class="topbar">
+    <a class="btn btn-outline" href="index.html" data-i18n="btn_logout">Log out</a>
+  </div>
+
+  <!-- 管理员主页：业务入口 -->
+  <main class="hero">
+    <h1 class="logo logo-sm" data-i18n="brand">Coffeeciaga</h1>
+    <p class="slogan" data-i18n="admin_console">Administrator Console</p>
+
+    <div class="home-actions">
+      <a class="home-tile" href="admin-maintenance.html">
+        <span class="home-tile-icon">☕</span>
+        <span class="home-tile-label" data-i18n="tile_maintenance">Maintenance</span>
+      </a>
+      <a class="home-tile" href="admin-stores.html">
+        <span class="home-tile-icon">🏬</span>
+        <span class="home-tile-label" data-i18n="tile_stores">Stores</span>
+      </a>
+      <a class="home-tile" href="admin-transfer.html">
+        <span class="home-tile-icon">🚚</span>
+        <span class="home-tile-label" data-i18n="tile_transfer">Transfer</span>
+      </a>
+      <a class="home-tile" href="admin-stats.html">
+        <span class="home-tile-icon">📊</span>
+        <span class="home-tile-label" data-i18n="tile_statistics">Statistics</span>
+      </a>
+    </div>
+  </main>
+
+  <script src="assets/js/catalog.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coffeeciaga · My Profile</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <!-- 右上角：退出登录 -->
+  <div class="topbar">
+    <a class="btn btn-outline" href="index.html" data-i18n="btn_logout">Log out</a>
+  </div>
+
+  <!-- 个人主页主体：Logo + 两个大按钮 -->
+  <main class="hero">
+    <h1 class="logo logo-sm" data-i18n="brand">Coffeeciaga</h1>
+    <p class="slogan" data-i18n="welcome_back">Welcome back.</p>
+
+    <div class="home-actions">
+      <a class="home-tile" href="stores.html">
+        <span class="home-tile-icon">🧋</span>
+        <span class="home-tile-label" data-i18n="tile_place_order">Place Order</span>
+      </a>
+      <a class="home-tile" href="orders.html">
+        <span class="home-tile-icon">🧾</span>
+        <span class="home-tile-label" data-i18n="tile_my_orders">My Orders</span>
+      </a>
+    </div>
+  </main>
+
+  <script src="assets/js/catalog.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coffeeciaga · Admin Log in</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <!-- 返回首页 -->
+  <a class="back-link" href="index.html">&larr; <span data-i18n="back">Back</span></a>
+
+  <!-- 管理员登录：与顾客登录样式一致，但不提供注册入口 -->
+  <main class="auth-wrap">
+    <section class="auth-card">
+      <h1 class="logo logo-sm" data-i18n="brand">Coffeeciaga</h1>
+      <h2 class="auth-title" data-i18n="auth_admin_title">Administrator Log in</h2>
+
+      <form id="admin-login-form" method="post">
+        <div class="field">
+          <label for="admin-login-name" data-i18n="field_login_name">Employee login name</label>
+          <input id="admin-login-name" name="login_name" type="text" autocomplete="username" placeholder="Enter employee login name" data-i18n-ph="ph_login_name" required>
+        </div>
+        <div class="field">
+          <label for="admin-password" data-i18n="field_password">Password</label>
+          <input id="admin-password" name="password" type="password" autocomplete="current-password" placeholder="Enter admin password" data-i18n-ph="ph_admin_password" required>
+        </div>
+        <button class="btn btn-solid btn-block" type="submit" data-i18n="btn_login">Log in</button>
+      </form>
+
+      <!-- 管理员无注册入口 -->
+      <p class="auth-switch" data-i18n="admin_only">Administrator access only.</p>
+    </section>
+  </main>
+
+  <script src="assets/js/catalog.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coffeeciaga · Admin · Transfer</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <!-- 返回管理员主页 -->
+  <a class="back-link" href="admin.html">&larr; <span data-i18n="back">Back</span></a>
+
+  <main class="page-wrap wide">
+    <!-- 标题 + 当前模式 + 代理按钮 -->
+    <div class="transfer-head">
+      <h2 class="page-title" data-i18n="title_replenishment">Replenishment</h2>
+      <div class="mode-box">
+        <span class="mode-current"><span data-i18n="mode_prefix">Mode:</span> <strong id="mode-label">Manual</strong></span>
+        <button class="btn btn-solid btn-sm" id="btn-mode" type="button" data-i18n="btn_agent">Agent</button>
+      </div>
+    </div>
+
+    <!-- 两个独立标签：补货请求 / 调拨批次 -->
+    <div class="stats-tabs" id="transfer-tabs">
+      <button class="stats-tab active" data-tab="requests" type="button" data-i18n="tab_requests">Requests</button>
+      <button class="stats-tab" data-tab="transfers" type="button" data-i18n="tab_transfers">Transfers</button>
+    </div>
+
+    <!-- 标签一：补货请求（缺什么、缺多少） -->
+    <section class="transfer-panel" id="panel-requests">
+      <div class="search-bar">
+        <input id="req-search" type="text" placeholder="Search by time, store or ingredient…" data-i18n-ph="ph_search_req">
+      </div>
+      <div class="filter-row">
+        <select id="req-filter">
+          <option value="all" data-i18n="opt_all_requests">All requests</option>
+          <option value="active" data-i18n="opt_active">Active</option>
+          <option value="done" data-i18n="opt_done">Completed</option>
+        </select>
+      </div>
+      <ul id="req-list" class="list"></ul>
+    </section>
+
+    <!-- 标签二：调拨批次（哪一批从哪来、何时发出、是否签收） -->
+    <section class="transfer-panel hidden" id="panel-transfers">
+      <div class="search-bar">
+        <input id="tr-search" type="text" placeholder="Search by transfer id, node or ingredient…" data-i18n-ph="ph_search_tr">
+      </div>
+      <div class="filter-row">
+        <select id="tr-filter">
+          <option value="all" data-i18n="opt_all_transfers">All transfers</option>
+          <option value="IN_TRANSIT" data-i18n="opt_in_transit">In transit</option>
+          <option value="RECEIVED" data-i18n="opt_received">Received</option>
+        </select>
+      </div>
+      <ul id="tr-list" class="list"></ul>
+    </section>
+  </main>
+
+  <!-- 模式选择弹窗 -->
+  <div class="modal-mask" id="mode-mask">
+    <div class="modal-dialog">
+      <h3 class="modal-title" data-i18n="mode_title">Agent Mode</h3>
+      <div class="mode-options">
+        <label class="mode-option">
+          <input type="radio" name="agent-mode" value="AUTO">
+          <span class="mode-option-body">
+            <strong data-i18n="mode_auto">Fully Auto</strong>
+            <span data-i18n="mode_auto_desc">Auto-confirm the optimal plan the moment a shortage request is raised.</span>
+          </span>
+        </label>
+        <label class="mode-option">
+          <input type="radio" name="agent-mode" value="SEMI">
+          <span class="mode-option-body">
+            <strong data-i18n="mode_semi">Semi Auto</strong>
+            <span data-i18n="mode_semi_desc">Optimizer plans the best solution automatically; admin only confirms.</span>
+          </span>
+        </label>
+        <label class="mode-option">
+          <input type="radio" name="agent-mode" value="MANUAL">
+          <span class="mode-option-body">
+            <strong data-i18n="mode_manual">Manual</strong>
+            <span data-i18n="mode_manual_desc">Admin picks a supply plan by hand, then confirms.</span>
+          </span>
+        </label>
+      </div>
+      <div class="confirm-actions">
+        <button class="btn btn-outline" id="mode-cancel" type="button" data-i18n="btn_cancel">Cancel</button>
+        <button class="btn btn-solid" id="mode-apply" type="button" data-i18n="btn_apply">Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 模式切换确认弹窗 -->
+  <div class="modal-mask" id="mode-switch-mask">
+    <div class="modal-dialog">
+      <h3 class="modal-title" data-i18n="switch_title">Switch Mode?</h3>
+      <p class="switch-text" id="mode-switch-text"></p>
+      <div class="confirm-actions">
+        <button class="btn btn-outline" id="mode-switch-cancel" type="button" data-i18n="btn_cancel">Cancel</button>
+        <button class="btn btn-solid" id="mode-switch-ok" type="button" data-i18n="btn_confirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 补货请求详情弹窗 -->
+  <div class="modal-mask" id="req-mask">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-head">
+        <h3 class="modal-title" id="req-title">Request</h3>
+        <button class="modal-close" id="req-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="req-body"></div>
+    </div>
+  </div>
+
+  <!-- 调拨批次详情弹窗 -->
+  <div class="modal-mask" id="tr-mask">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3 class="modal-title" id="tr-title">Transfer</h3>
+        <button class="modal-close" id="tr-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="tr-body"></div>
+    </div>
+  </div>
+
+  <script src="assets/js/catalog.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>
