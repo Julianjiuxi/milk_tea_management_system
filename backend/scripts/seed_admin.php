@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
 
-$loginName = 't30005063';
+$loginName = 't330005063';
 $fullName  = 'System Administrator';
 $password  = '12345678';
 

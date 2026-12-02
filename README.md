@@ -224,6 +224,29 @@ python -m http.server 8766 --bind 127.0.0.1 --directory frontend
 ```powershell
 node --test tests/catalog.test.cjs
 ```
+测试阶段启动php服务：
+```
+cd "D:\桌面\database\Db_trail\milk_tea_management_system"
+& "D:\xampp\php\php.exe" -S 127.0.0.1:8000
+```
+然后访问homepage：
+```
+http://127.0.0.1:8000/frontend/index.html   
+```
+重装环境：
+```
+cd "d:\桌面\database\Db_trail\milk_tea_management_system"
+
+# 建库建表：用 mysql 的 source，别用 PowerShell 管道
+& "D:\xampp\mysql\bin\mysql.exe" -u root --default-character-set=utf8mb4 -e "source sql/01_schema.sql"
+
+# 写入管理员（幂等）
+& "D:\xampp\php\php.exe" "backend\scripts\seed_admin.php"
+
+# 验证
+& "D:\xampp\mysql\bin\mysql.exe" -u root -e "USE milk_tea_ms; SELECT employee_id, login_name, role FROM employee;"
+```
+
 
 可复现的整单校验示例：在默认菜单中选黑糖奶茶和拿铁各 160 杯，两款单独购买均有足够原料，合计需要 64 L 牛奶，超过 60 L 的演示库存，因此整单拒绝。库存快照始终保持不变。
 
