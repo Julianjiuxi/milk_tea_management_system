@@ -229,6 +229,7 @@ async function initAdminStats() {
       const result = await DataAPI.get("statistics", params);
       if (request !== generation) return;
       data = result;
+      if(data.drinks){savedTargets[dimension]=byId('sales-target').value;const labels=new Map(state.drinks.map(d=>[Number(d.id),d]));for(const d of data.drinks)labels.set(Number(d.id),{...d,id:Number(d.id)});state.drinks=[...labels.values()];salesOptions();}
       start.value = data.period.start_date; end.value = data.period.end_date;
       render(); status.textContent = say("Up to date. Hover over chart marks for values; tables are available below.", "已更新。悬停图形可查看数值，下方可展开明细表。");
     } catch (error) {

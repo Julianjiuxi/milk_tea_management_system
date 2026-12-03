@@ -17,18 +17,29 @@ function mountCenterInventory({getState, save, discard, resetDirty, refresh}) {
     ].map(label=>'<th scope="col">'+label+'</th>').join("")+'</tr></thead><tbody id="center-inventory-rows"></tbody></table></div>'+
     '<div class="maintenance-form-actions"><button class="btn btn-outline" id="center-discard" type="button">'+say("Discard changes","放弃修改")+'</button><button class="btn btn-solid" id="center-save" type="submit">'+say("Save center inventory","保存中心库存")+'</button></div></form>';
   byId("maintenance-base").after(panel);
-  function render() {
+  let page=1,sequence=0;
+  const pager=mountPager(byId('center-inventory-rows').closest('.live-table-scroll'),p=>{if(discard()){resetDirty();page=p;return render();}});
+  async function render() {
+    const token=++sequence;
     const state=getState(),centers=state.locations.filter(l=>l.location_type==="CENTER");
     if (!centers.some(l=>Number(l.location_id)===centerId)) centerId=centers.length?Number(centers[0].location_id):null;
     byId("center-location").innerHTML=centers.map(l=>option(l.location_id,l.name)).join("");
     byId("center-location").value=centerId??"";byId("center-location").disabled=!centers.length;
     byId("center-editor").hidden=!centerId;byId("center-empty").hidden=!!centerId;
-    byId("center-save").disabled=!centerId||!state.ingredients.length;
-    byId("center-ingredient-count").textContent=state.ingredients.length+say(" ingredients · changes are saved together"," 种原料 · 一次保存整张表");
+    byId("center-save").disabled=true;pager.busy(true);
+    byId('center-inventory-rows').querySelectorAll('input').forEach(input=>input.disabled=true);
+    if(!centerId){byId('center-inventory-rows').innerHTML='';pager.update({page:1,pages:1,total:0});pager.busy(false);return;}
+    let data;
+    try{data=await DataAPI.get('directory',{kind:'inventory',location_id:centerId,page});if(token!==sequence)return;}
+    catch(error){if(token===sequence){byId('center-inventory-rows').innerHTML='';showError(error);}return;}
+    finally{if(token===sequence)pager.busy(false);}
+    page=data.pagination.page;pager.update(data.pagination);
+    byId("center-ingredient-count").textContent=data.pagination.total+say(" ingredients · save changes on this page"," 种原料 · 保存本页修改");
+    byId('center-save').disabled=!data.records.length;
     originals={};
     const input=(id,key,label,value)=>'<input id="center-'+key+'-'+id+'" data-key="'+key+'" type="number" min="0" max="999999999.999" step="0.001" required value="'+escapeHtml(value)+'" aria-label="'+escapeHtml(label)+'">';
-    byId("center-inventory-rows").innerHTML=state.ingredients.map(i=>{
-      const inv=state.inventory.find(v=>Number(v.location_id)===centerId&&Number(v.ingredient_id)===i.id);
+    byId("center-inventory-rows").innerHTML=data.records.map(inv=>{
+      const i={id:Number(inv.ingredient_id),name:inv.name,unit:inv.unit};
       const expected={on_hand:inv?.on_hand??"0.000",reorder_point:inv?.reorder_point??"0.000",reserve_level:inv?.reserve_level??"0.000"};
       originals[i.id]=expected;
       return '<tr data-ingredient="'+i.id+'"><th scope="row">'+escapeHtml(i.name)+'<span class="center-unit">'+escapeHtml(i.unit)+'</span></th><td>'+input(i.id,"on_hand",i.name+say(" stock"," 实物库存"),expected.on_hand)+'</td><td>'+input(i.id,"reorder_point",i.name+say(" reorder point"," 补货点"),expected.reorder_point)+'</td><td>'+input(i.id,"reserve_level",i.name+say(" reserve level"," 保留量"),expected.reserve_level)+'</td><td>'+escapeHtml(inv?.in_transit??"0.000")+'</td><td class="center-available">'+Math.max(0,Number(expected.on_hand)-Number(expected.reserve_level)).toFixed(3)+'</td></tr>';
@@ -39,7 +50,7 @@ function mountCenterInventory({getState, save, discard, resetDirty, refresh}) {
   }
   byId("center-location").onchange=()=>{
     if(!discard()){byId("center-location").value=centerId??"";return;}
-    resetDirty();centerId=Number(byId("center-location").value);render();
+    resetDirty();centerId=Number(byId("center-location").value);page=1;render();
   };
   byId("center-discard").onclick=()=>{if(discard()){resetDirty();render();}};
   byId("center-refresh").onclick=async()=>{if(discard()){resetDirty();await refresh();}};

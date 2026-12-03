@@ -1,0 +1,1026 @@
+{
+    "phase": "after",
+    "database": "milk_tea_sim_perf_20261203_test",
+    "server": "10.4.32-MariaDB",
+    "php": "8.2.12",
+    "timestamp": "2026-12-03T13:31:38+01:00",
+    "samples": 10,
+    "counts": {
+        "category": 7,
+        "customer": 10003,
+        "drink": 40,
+        "employee": 8,
+        "employee_category": 25,
+        "ingredient": 25,
+        "inventory": 100,
+        "inventory_movement": 397801,
+        "location": 4,
+        "order_item": 101673,
+        "recipe": 150,
+        "replenishment_request": 8270,
+        "sales_order": 50000,
+        "store": 3,
+        "store_menu": 120,
+        "transfer": 7053,
+        "transfer_item": 8270
+    },
+    "cases": {
+        "statistics_day": {
+            "samples_ms": [
+                174.67188835144043,
+                222.50795364379883,
+                218.505859375,
+                212.52799034118652,
+                200.484037399292,
+                216.85409545898438,
+                240.9060001373291,
+                228.6660671234131,
+                259.1080665588379,
+                224.2739200592041
+            ],
+            "median_ms": 220.5069065093994,
+            "p95_ms": 259.1080665588379,
+            "max_ms": 259.1080665588379,
+            "first_ms": 192.96813011169434,
+            "sql": {
+                "samples_ms": [
+                    173.40922355651855,
+                    221.50444984436035,
+                    217.25201606750488,
+                    210.9389305114746,
+                    197.88265228271484,
+                    215.08193016052246,
+                    239.5341396331787,
+                    225.71301460266113,
+                    255.9809684753418,
+                    221.85230255126953
+                ],
+                "median_ms": 219.37823295593262,
+                "p95_ms": 255.9809684753418,
+                "max_ms": 255.9809684753418
+            },
+            "payload_bytes": 63774,
+            "result_sha256": "aba6f4be0f9c2e0e2bcd8fd6507191e4959720c9948f24495ff3e4bcf80b9087",
+            "query_count": 7,
+            "slow_query_plans": [
+                {
+                    "sql": "SELECT v.*,i.name,i.unit,\n            COALESCE((SELECT SUM(m.quantity_delta) FROM inventory_movement m\n                WHERE m.inventory_id=v.inventory_id AND m.occurred_at<?),0) AS opening_balance,\n            COALESCE((SELECT SUM(ti.quantity) FROM transfer_item ti JOIN transfer t ON t.transfer_id=ti.transfer_id\n                JOIN replenishment_request r ON r.request_id=ti.request_id\n                WHERE r.inventory_id=v.inventory_id AND t.status='IN_TRANSIT'),0) AS in_transit\n            FROM inventory v JOIN ingredient i ON i.ingredient_id=v.ingredient_id ORDER BY v.inventory_id",
+                    "args": [
+                        "2026-02-01"
+                    ],
+                    "ms": 166.21899604797363,
+                    "explain": [
+                        {
+                            "id": 1,
+                            "select_type": "PRIMARY",
+                            "table": "i",
+                            "type": "ALL",
+                            "possible_keys": "PRIMARY",
+                            "key": null,
+                            "key_len": null,
+                            "ref": null,
+                            "rows": "25",
+                            "Extra": "Using temporary; Using filesort"
+                        },
+                        {
+                            "id": 1,
+                            "select_type": "PRIMARY",
+                            "table": "v",
+                            "type": "ref",
+                            "possible_keys": "fk_inventory_ingredient",
+                            "key": "fk_inventory_ingredient",
+                            "key_len": "4",
+                            "ref": "milk_tea_sim_perf_20261203_test.i.ingredient_id",
+                            "rows": "2",
+                            "Extra": ""
+                        },
+                        {
+                            "id": 3,
+                            "select_type": "DEPENDENT SUBQUERY",
+                            "table": "t",
+                            "type": "ref",
+                            "possible_keys": "PRIMARY,ix_transfer_received",
+                            "key": "ix_transfer_received",
+                            "key_len": "1",
+                            "ref": "const",
+                            "rows": "1",
+                            "Extra": "Using where; Using index"
+                        },
+                        {
+                            "id": 3,
+                            "select_type": "DEPENDENT SUBQUERY",
+                            "table": "ti",
+                            "type": "ref",
+                            "possible_keys": "fk_ti_transfer,fk_ti_request",
+                            "key": "fk_ti_transfer",
+                            "key_len": "8",
+                            "ref": "milk_tea_sim_perf_20261203_test.t.transfer_id",
+                            "rows": "1",
+                            "Extra": ""
+                        },
+                        {
+                            "id": 3,
+                            "select_type": "DEPENDENT SUBQUERY",
+                            "table": "r",
+                            "type": "eq_ref",
+                            "possible_keys": "PRIMARY,fk_request_inventory",
+                            "key": "PRIMARY",
+                            "key_len": "8",
+                            "ref": "milk_tea_sim_perf_20261203_test.ti.request_id",
+                            "rows": "1",
+                            "Extra": "Using where"
+                        },
+                        {
+                            "id": 2,
+                            "select_type": "DEPENDENT SUBQUERY",
+                            "table": "m",
+                            "type": "ref",
+                            "possible_keys": "ix_movement_inventory_time,ix_movement_time_flow",
+                            "key": "ix_movement_inventory_time",
+                            "key_len": "4",
+                            "ref": "milk_tea_sim_perf_20261203_test.v.inventory_id",
+                            "rows": "2156",
+                            "Extra": "Using where; Using index"
+                        }
+                    ]
+                }
+            ]
+        },
+        "statistics_week": {
+            "samples_ms": [
+                239.03298377990723,
+                293.3950424194336,
+                285.28404235839844,
+                310.9710216522217,
+                399.6319770812988,
+                255.6741237640381,
+                275.6061553955078,
+                347.90802001953125,
+                396.3918685913086,
+                351.87792778015137
+            ],
+            "median_ms": 302.18303203582764,
+            "p95_ms": 399.6319770812988,
+            "max_ms": 399.6319770812988,
+            "first_ms": 363.0180358886719,
+            "sql": {
+                "samples_ms": [
+                    236.9999885559082,
+                    289.5703315734863,
+                    283.1103801727295,
+                    308.6280822753906,
+                    396.4700698852539,
+                    252.8214454650879,
+                    272.45116233825684,
+                    344.98095512390137,
+                    388.86404037475586,
+                    348.1912612915039
+                ],
+                "median_ms": 299.0992069244385,
+                "p95_ms": 396.4700698852539,
+                "max_ms": 396.4700698852539
+            },
+            "payload_bytes": 290710,
+            "result_sha256": "9e024f608564acf801c89fe484b5134c6059e52f87e1d8efb96a09c39432e704",
+            "query_count": 7,
+            "slow_query_plans": [
+                {
+                    "sql": "SELECT DATE(o.ordered_at) AS day,o.store_id,d.drink_id,d.category_id,\n            SUM(oi.quantity) AS cups,SUM(oi.quantity*oi.unit_price) AS revenue\n            FROM sales_order o JOIN order_item oi ON oi.order_id=o.order_id JOIN drink d ON d.drink_id=oi.drink_id\n            WHERE o.ordered_at>=? AND o.ordered_at<DATE_ADD(?,INTERVAL 1 DAY)\n            GROUP BY DATE(o.ordered_at),o.store_id,d.drink_id,d.category_id ORDER BY day",
+                    "args": [
+                        "2026-02-01",
+                        "2026-02-07"
+                    ],
+                    "ms": 41.06402397155762,
+                    "explain": [
+                        {
+                            "id": 1,
+                            "select_type": "SIMPLE",
+                            "table": "o",
+                            "type": "range",
+                            "possible_keys": "PRIMARY,ix_order_time_store",
+                            "key": "ix_order_time_store",
+                            "key_len": "7",
+                            "ref": null,
+                            "rows": "4594",
+                            "Extra": "Using where; Using index; Using temporary; Using filesort"
+                        },
+                        {
+                            "id": 1,
+                            "select_type": "SIMPLE",
+                            "table": "oi",
+                            "type": "ref",
+                            "possible_keys": "fk_item_drink,ix_item_order_sales",
+                            "key": "ix_item_order_sales",
+                            "key_len": "8",
+                            "ref": "milk_tea_sim_perf_20261203_test.o.order_id",
+                            "rows": "1",
+                            "Extra": "Using index"
+                        },
+                        {
+                            "id": 1,
+                            "select_type": "SIMPLE",
+                            "table": "d",
+                            "type": "eq_ref",
+                            "possible_keys": "PRIMARY",
+                            "key": "PRIMARY",
+                            "key_len": "4",
+                            "ref": "milk_tea_sim_perf_20261203_test.oi.drink_id",
+                            "rows": "1",
+                            "Extra": ""
+                        }
+                    ]
+                },
+                {
+                    "sql": "SELECT v.*,i.name,i.unit,\n            COALESCE((SELECT SUM(m.quantity_delta) FROM inventory_movement m\n                WHERE m.inventory_id=v.inventory_id AND m.occurred_at<?),0) AS opening_balance,\n            COALESCE((SELECT SUM(ti.quantity) FROM transfer_item ti JOIN transfer t ON t.transfer_id=ti.transfer_id\n                JOIN replenishment_request r ON r.request_id=ti.request_id\n                WHERE r.inventory_id=v.inventory_id AND t.status='IN_TRANSIT'),0) AS in_transit\n            FROM inventory v JOIN ingredient i ON i.ingredient_id=v.ingredient_id ORDER BY v.inventory_id",
+                    "args": [
+                        "2026-02-01"
+                    ],
+                    "ms": 194.1678524017334,
+                    "explain": [
+                        {
+                            "id": 1,
+                            "select_type": "PRIMARY",
+                            "table": "i",
+                            "type": "ALL",
+                            "possible_keys": "PRIMARY",
+                            "key": null,
+                            "key_len": null,
+                            "ref": null,
+                            "rows": "25",
+                            "Extra": "Using temporary; Using filesort"
+                        },
+                        {
+                            "id": 1,
+                            "select_type": "PRIMARY",
+                            "table": "v",
+                            "type": "ref",
+                            "possible_keys": "fk_inventory_ingredient",
+                            "key": "fk_inventory_ingredient",
+                            "key_len": "4",
+                            "ref": "milk_tea_sim_perf_20261203_test.i.ingredient_id",
+                            "rows": "2",
+                            "Extra": ""
+                        },
+                        {
+                            "id": 3,
+                            "select_type": "DEPENDENT SUBQUERY",
+                            "table": "t",
+                            "type": "ref",
+                            "possible_keys": "PRIMARY,ix_transfer_received",
+                            "key": "ix_transfer_received",
+                            "key_len": "1",
+                            "ref": "const",
+                            "rows": "1",
+                            "Extra": "Using where; Using index"
+                        },
+                        {
+                            "id": 3,
+                            "select_type": "DEPENDENT SUBQUERY",
+                            "table": "ti",
+                            "type": "ref",
+                            "possible_keys": "fk_ti_transfer,fk_ti_request",
+                            "key": "fk_ti_transfer",
+                            "key_len": "8",
+                            "ref": "milk_tea_sim_perf_20261203_test.t.transfer_id",
+                            "rows": "1",
+                            "Extra": ""
+                        },
+                        {
+                            "id": 3,
+                            "select_type": "DEPENDENT SUBQUERY",
+                            "table": "r",
+                            "type": "eq_ref",
+                            "possible_keys": "PRIMARY,fk_request_inventory",
+                            "key": "PRIMARY",
+                            "key_len": "8",
+                            "ref": "milk_tea_sim_perf_20261203_test.ti.request_id",
+                            "rows": "1",
+                            "Extra": "Using where"
+                        },
+                        {
+                            "id": 2,
+                            "select_type": "DEPENDENT SUBQUERY",
+                            "table": "m",
+                            "type": "ref",
+                            "possible_keys": "ix_movement_inventory_time,ix_movement_time_flow",
+                            "key": "ix_movement_inventory_time",
+                            "key_len": "4",
+                            "ref": "milk_tea_sim_perf_20261203_test.v.inventory_id",
+                            "rows": "2156",
+                            "Extra": "Using where; Using index"
+                        }
+                    ]
+                },
+                {
+                    "sql": "SELECT b.day,v.location_id,v.ingredient_id,b.delta,b.consumption,b.receipt,b.dispatch,b.opening,b.adjustment\n            FROM (SELECT DATE(m.occurred_at) AS day,m.inventory_id,\n            SUM(m.quantity_delta) AS delta,\n            -SUM(CASE WHEN m.movement_type='CONSUMPTION' THEN m.quantity_delta ELSE 0 END) AS consumption,\n            SUM(CASE WHEN m.movement_type='RECEIPT' THEN m.quantity_delta ELSE 0 END) AS receipt,\n            -SUM(CASE WHEN m.movement_type='DISPATCH' THEN m.quantity_delta ELSE 0 END) AS dispatch,\n            SUM(CASE WHEN m.movement_type='OPENING' THEN m.quantity_delta ELSE 0 END) AS opening,\n            SUM(CASE WHEN m.movement_type='ADJUSTMENT' THEN m.quantity_delta ELSE 0 END) AS adjustment\n            FROM inventory_movement m\n            WHERE m.occurred_at>=? AND m.occurred_at<DATE_ADD(?,INTERVAL 1 DAY)\n            GROUP BY DATE(m.occurred_at),m.inventory_id) b\n            JOIN inventory v ON v.inventory_id=b.inventory_id ORDER BY b.day",
+                    "args": [
+                        "2026-02-01",
+                        "2026-02-07"
+                    ],
+                    "ms": 107.3451042175293,
+                    "explain": [
+                        {
+                            "id": 1,
+                            "select_type": "PRIMARY",
+                            "table": "v",
+                            "type": "index",
+                            "possible_keys": "PRIMARY",
+                            "key": "uq_inventory_pair",
+                            "key_len": "8",
+                            "ref": null,
+                            "rows": "100",
+                            "Extra": "Using index; Using temporary; Using filesort"
+                        },
+                        {
+                            "id": 1,
+                            "select_type": "PRIMARY",
+                            "table": "<derived2>",
+                            "type": "ref",
+                            "possible_keys": "key0",
+                            "key": "key0",
+                            "key_len": "4",
+                            "ref": "milk_tea_sim_perf_20261203_test.v.inventory_id",
+                            "rows": "745",
+                            "Extra": ""
+                        },
+                        {
+                            "id": 2,
+                            "select_type": "DERIVED",
+                            "table": "m",
+                            "type": "range",
+                            "possible_keys": "ix_movement_inventory_time,ix_movement_time_flow",
+                            "key": "ix_movement_time_flow",
+                            "key_len": "7",
+                            "ref": null,
+                            "rows": "74564",
+                            "Extra": "Using where; Using index; Using temporary; Using filesort"
+                        }
+                    ]
+                }
+            ]
+        },
+        "statistics_month": {
+            "samples_ms": [
+                756.9179534912109,
+                626.2290477752686,
+                875.3621578216553,
+                1082.6330184936523,
+                856.1029434204102,
+                933.3250522613525,
+                763.0360126495361,
+                833.9579105377197,
+                609.1649532318115,
+                787.0218753814697
+            ],
+            "median_ms": 810.4898929595947,
+            "p95_ms": 1082.6330184936523,
+            "max_ms": 1082.6330184936523,
+            "first_ms": 760.2028846740723,
+            "sql": {
+                "samples_ms": [
+                    744.8539733886719,
+                    619.1058158874512,
+                    857.4614524841309,
+                    1068.8040256500244,
+                    842.5557613372803,
+                    923.1443405151367,
+                    739.4411563873291,
+                    825.6561756134033,
+                    601.0463237762451,
+                    777.0800590515137
+                ],
+                "median_ms": 801.3681173324585,
+                "p95_ms": 1068.8040256500244,
+                "max_ms": 1068.8040256500244
+            },
+            "payload_bytes": 1088598,
+            "result_sha256": "f6ffdd636906ce13ef75f8cc9666cf9418bf426943e378641f4dbb63e26f9fa6",
+            "query_count": 7,
+            "slow_query_plans": [
+                {
+                    "sql": "SELECT DATE(o.ordered_at) AS day,o.store_id,d.drink_id,d.category_id,\n            SUM(oi.quantity) AS cups,SUM(oi.quantity*oi.unit_price) AS revenue\n            FROM sales_order o JOIN order_item oi ON oi.order_id=o.order_id JOIN drink d ON d.drink_id=oi.drink_id\n            WHERE o.ordered_at>=? AND o.ordered_at<DATE_ADD(?,INTERVAL 1 DAY)\n            GROUP BY DATE(o.ordered_at),o.store_id,d.drink_id,d.category_id ORDER BY day",
+                    "args": [
+                        "2026-02-01",
+                        "2026-02-28"
+                    ],
+                    "ms": 140.78783988952637,
+                    "explain": [
+                        {
+                            "id": 1,
+                            "select_type": "SIMPLE",
+                            "table": "o",
+                            "type": "range",
+                            "possible_keys": "PRIMARY,ix_order_time_store",
+                            "key": "ix_order_time_store",
+                            "key_len": "7",
+                            "ref": null,
+                            "rows": "25185",
+                            "Extra": "Using where; Using index; Using temporary; Using filesort"
+                        },
+                        {
+                            "id": 1,
+                            "select_type": "SIMPLE",
+                            "table": "oi",
+                            "type": "ref",
+                            "possible_keys": "fk_item_drink,ix_item_order_sales",
+                            "key": "ix_item_order_sales",
+                            "key_len": "8",
+                            "ref": "milk_tea_sim_perf_20261203_test.o.order_id",
+                            "rows": "1",
+                            "Extra": "Using index"
+                        },
+                        {
+                            "id": 1,
+                            "select_type": "SIMPLE",
+                            "table": "d",
+                            "type": "eq_ref",
+                            "possible_keys": "PRIMARY",
+                            "key": "PRIMARY",
+                            "key_len": "4",
+                            "ref": "milk_tea_sim_perf_20261203_test.oi.drink_id",
+                            "rows": "1",
+                            "Extra": ""
+                        }
+                    ]
+                },
+                {
+                    "sql": "SELECT v.*,i.name,i.unit,\n            COALESCE((SELECT SUM(m.quantity_delta) FROM inventory_movement m\n                WHERE m.inventory_id=v.inventory_id AND m.occurred_at<?),0) AS opening_balance,\n            COALESCE((SELECT SUM(ti.quantity) FROM transfer_item ti JOIN transfer t ON t.transfer_id=ti.transfer_id\n                JOIN replenishment_request r ON r.request_id=ti.request_id\n                WHERE r.inventory_id=v.inventory_id AND t.status='IN_TRANSIT'),0) AS in_transit\n            FROM inventory v JOIN ingredient i ON i.ingredient_id=v.ingredient_id ORDER BY v.inventory_id",
+                    "args": [
+                        "2026-02-01"
+                    ],
+                    "ms": 148.30303192138672,
+                    "explain": [
+                        {
+                            "id": 1,
+                            "select_type": "PRIMARY",
+                            "table": "i",
+                            "type": "ALL",
+                            "possible_keys": "PRIMARY",
+                            "key": null,
+                            "key_len": null,
+                            "ref": null,
+                            "rows": "25",
+                            "Extra": "Using temporary; Using filesort"
+                        },
+                        {
+                            "id": 1,
+                            "select_type": "PRIMARY",
+                            "table": "v",
+                            "type": "ref",
+                            "possible_keys": "fk_inventory_ingredient",
+                            "key": "fk_inventory_ingredient",
+                            "key_len": "4",
+                            "ref": "milk_tea_sim_perf_20261203_test.i.ingredient_id",
+                            "rows": "2",
+                            "Extra": ""
+                        },
+                        {
+                            "id": 3,
+                            "select_type": "DEPENDENT SUBQUERY",
+                            "table": "t",
+                            "type": "ref",
+                            "possible_keys": "PRIMARY,ix_transfer_received",
+                            "key": "ix_transfer_received",
+                            "key_len": "1",
+                            "ref": "const",
+                            "rows": "1",
+                            "Extra": "Using where; Using index"
+                        },
+                        {
+                            "id": 3,
+                            "select_type": "DEPENDENT SUBQUERY",
+                            "table": "ti",
+                            "type": "ref",
+                            "possible_keys": "fk_ti_transfer,fk_ti_request",
+                            "key": "fk_ti_transfer",
+                            "key_len": "8",
+                            "ref": "milk_tea_sim_perf_20261203_test.t.transfer_id",
+                            "rows": "1",
+                            "Extra": ""
+                        },
+                        {
+                            "id": 3,
+                            "select_type": "DEPENDENT SUBQUERY",
+                            "table": "r",
+                            "type": "eq_ref",
+                            "possible_keys": "PRIMARY,fk_request_inventory",
+                            "key": "PRIMARY",
+                            "key_len": "8",
+                            "ref": "milk_tea_sim_perf_20261203_test.ti.request_id",
+                            "rows": "1",
+                            "Extra": "Using where"
+                        },
+                        {
+                            "id": 2,
+                            "select_type": "DEPENDENT SUBQUERY",
+                            "table": "m",
+                            "type": "ref",
+                            "possible_keys": "ix_movement_inventory_time,ix_movement_time_flow",
+                            "key": "ix_movement_inventory_time",
+                            "key_len": "4",
+                            "ref": "milk_tea_sim_perf_20261203_test.v.inventory_id",
+                            "rows": "2156",
+                            "Extra": "Using where; Using index"
+                        }
+                    ]
+                },
+                {
+                    "sql": "SELECT b.day,v.location_id,v.ingredient_id,b.delta,b.consumption,b.receipt,b.dispatch,b.opening,b.adjustment\n            FROM (SELECT DATE(m.occurred_at) AS day,m.inventory_id,\n            SUM(m.quantity_delta) AS delta,\n            -SUM(CASE WHEN m.movement_type='CONSUMPTION' THEN m.quantity_delta ELSE 0 END) AS consumption,\n            SUM(CASE WHEN m.movement_type='RECEIPT' THEN m.quantity_delta ELSE 0 END) AS receipt,\n            -SUM(CASE WHEN m.movement_type='DISPATCH' THEN m.quantity_delta ELSE 0 END) AS dispatch,\n            SUM(CASE WHEN m.movement_type='OPENING' THEN m.quantity_delta ELSE 0 END) AS opening,\n            SUM(CASE WHEN m.movement_type='ADJUSTMENT' THEN m.quantity_delta ELSE 0 END) AS adjustment\n            FROM inventory_movement m\n            WHERE m.occurred_at>=? AND m.occurred_at<DATE_ADD(?,INTERVAL 1 DAY)\n            GROUP BY DATE(m.occurred_at),m.inventory_id) b\n            JOIN inventory v ON v.inventory_id=b.inventory_id ORDER BY b.day",
+                    "args": [
+                        "2026-02-01",
+                        "2026-02-28"
+                    ],
+                    "ms": 423.184871673584,
+                    "explain": [
+                        {
+                            "id": 1,
+                            "select_type": "PRIMARY",
+                            "table": "v",
+                            "type": "index",
+                            "possible_keys": "PRIMARY",
+                            "key": "uq_inventory_pair",
+                            "key_len": "8",
+                            "ref": null,
+                            "rows": "100",
+                            "Extra": "Using index; Using temporary; Using filesort"
+                        },
+                        {
+                            "id": 1,
+                            "select_type": "PRIMARY",
+                            "table": "<derived2>",
+                            "type": "ref",
+                            "possible_keys": "key0",
+                            "key": "key0",
+                            "key_len": "4",
+                            "ref": "milk_tea_sim_perf_20261203_test.v.inventory_id",
+                            "rows": "1983",
+                            "Extra": ""
+                        },
+                        {
+                            "id": 2,
+                            "select_type": "DERIVED",
+                            "table": "m",
+                            "type": "range",
+                            "possible_keys": "ix_movement_inventory_time,ix_movement_time_flow",
+                            "key": "ix_movement_time_flow",
+                            "key_len": "7",
+                            "ref": null,
+                            "rows": "198383",
+                            "Extra": "Using where; Using index; Using temporary; Using filesort"
+                        }
+                    ]
+                },
+                {
+                    "sql": "SELECT b.day,b.destination_location_id,b.ingredient_id,SUM(b.quantity) AS quantity,\n            COUNT(*) AS transfer_count,SUM(b.minutes) AS total_minutes,AVG(b.minutes) AS minutes\n            FROM (SELECT DATE(t.received_at) AS day,t.destination_location_id,v.ingredient_id,t.transfer_id,\n                SUM(ti.quantity) AS quantity,\n                TIMESTAMPDIFF(MICROSECOND,t.dispatched_at,t.received_at)/60000000.0 AS minutes\n                FROM transfer t JOIN transfer_item ti ON ti.transfer_id=t.transfer_id\n                JOIN replenishment_request r ON r.request_id=ti.request_id JOIN inventory v ON v.inventory_id=r.inventory_id\n                WHERE t.status='RECEIVED' AND t.received_at>=? AND t.received_at<DATE_ADD(?,INTERVAL 1 DAY)\n                GROUP BY t.transfer_id,DATE(t.received_at),t.destination_location_id,v.ingredient_id,\n                    t.dispatched_at,t.received_at) b\n            GROUP BY b.day,b.destination_location_id,b.ingredient_id ORDER BY b.day",
+                    "args": [
+                        "2026-02-01",
+                        "2026-02-28"
+                    ],
+                    "ms": 31.290054321289062,
+                    "explain": [
+                        {
+                            "id": 1,
+                            "select_type": "PRIMARY",
+                            "table": "<derived2>",
+                            "type": "ALL",
+                            "possible_keys": null,
+                            "key": null,
+                            "key_len": null,
+                            "ref": null,
+                            "rows": "3589",
+                            "Extra": "Using temporary; Using filesort"
+                        },
+                        {
+                            "id": 2,
+                            "select_type": "DERIVED",
+                            "table": "t",
+                            "type": "ref",
+                            "possible_keys": "PRIMARY,ix_transfer_received",
+                            "key": "ix_transfer_received",
+                            "key_len": "1",
+                            "ref": "const",
+                            "rows": "3589",
+                            "Extra": "Using index condition; Using temporary; Using filesort"
+                        },
+                        {
+                            "id": 2,
+                            "select_type": "DERIVED",
+                            "table": "ti",
+                            "type": "ref",
+                            "possible_keys": "fk_ti_transfer,fk_ti_request",
+                            "key": "fk_ti_transfer",
+                            "key_len": "8",
+                            "ref": "milk_tea_sim_perf_20261203_test.t.transfer_id",
+                            "rows": "1",
+                            "Extra": ""
+                        },
+                        {
+                            "id": 2,
+                            "select_type": "DERIVED",
+                            "table": "r",
+                            "type": "eq_ref",
+                            "possible_keys": "PRIMARY,fk_request_inventory",
+                            "key": "PRIMARY",
+                            "key_len": "8",
+                            "ref": "milk_tea_sim_perf_20261203_test.ti.request_id",
+                            "rows": "1",
+                            "Extra": ""
+                        },
+                        {
+                            "id": 2,
+                            "select_type": "DERIVED",
+                            "table": "v",
+                            "type": "eq_ref",
+                            "possible_keys": "PRIMARY",
+                            "key": "PRIMARY",
+                            "key_len": "4",
+                            "ref": "milk_tea_sim_perf_20261203_test.r.inventory_id",
+                            "rows": "1",
+                            "Extra": ""
+                        }
+                    ]
+                }
+            ]
+        },
+        "statistics_year": {
+            "samples_ms": [
+                1787.7650260925293,
+                1782.2768688201904,
+                1534.5840454101562,
+                1663.571834564209,
+                1512.0139122009277,
+                2020.108938217163,
+                1814.6741390228271,
+                1799.4871139526367,
+                1676.3548851013184,
+                1953.2890319824219
+            ],
+            "median_ms": 1785.0209474563599,
+            "p95_ms": 2020.108938217163,
+            "max_ms": 2020.108938217163,
+            "first_ms": 1668.2281494140625,
+            "sql": {
+                "samples_ms": [
+                    1759.1640949249268,
+                    1739.0921115875244,
+                    1505.7191848754883,
+                    1638.5996341705322,
+                    1488.8916015625,
+                    1990.1583194732666,
+                    1779.783010482788,
+                    1756.9248676300049,
+                    1648.885726928711,
+                    1893.632173538208
+                ],
+                "median_ms": 1748.0084896087646,
+                "p95_ms": 1990.1583194732666,
+                "max_ms": 1990.1583194732666
+            },
+            "payload_bytes": 2942867,
+            "result_sha256": "4883f2124c42e0f27f236507e138c6afd26e084aa47a8ea33c2ec7cc6cfdab36",
+            "query_count": 7,
+            "slow_query_plans": [
+                {
+                    "sql": "SELECT DATE(o.ordered_at) AS day,o.store_id,d.drink_id,d.category_id,\n            SUM(oi.quantity) AS cups,SUM(oi.quantity*oi.unit_price) AS revenue\n            FROM sales_order o JOIN order_item oi ON oi.order_id=o.order_id JOIN drink d ON d.drink_id=oi.drink_id\n            WHERE o.ordered_at>=? AND o.ordered_at<DATE_ADD(?,INTERVAL 1 DAY)\n            GROUP BY DATE(o.ordered_at),o.store_id,d.drink_id,d.category_id ORDER BY day",
+                    "args": [
+                        "2026-01-01",
+                        "2026-12-31"
+                    ],
+                    "ms": 385.56909561157227,
+                    "explain": [
+                        {
+                            "id": 1,
+                            "select_type": "SIMPLE",
+                            "table": "o",
+                            "type": "range",
+                            "possible_keys": "PRIMARY,ix_order_time_store",
+                            "key": "ix_order_time_store",
+                            "key_len": "7",
+                            "ref": null,
+                            "rows": "25185",
+                            "Extra": "Using where; Using index; Using temporary; Using filesort"
+                        },
+                        {
+                            "id": 1,
+                            "select_type": "SIMPLE",
+                            "table": "oi",
+                            "type": "ref",
+                            "possible_keys": "fk_item_drink,ix_item_order_sales",
+                            "key": "ix_item_order_sales",
+                            "key_len": "8",
+                            "ref": "milk_tea_sim_perf_20261203_test.o.order_id",
+                            "rows": "1",
+                            "Extra": "Using index"
+                        },
+                        {
+                            "id": 1,
+                            "select_type": "SIMPLE",
+                            "table": "d",
+                            "type": "eq_ref",
+                            "possible_keys": "PRIMARY",
+                            "key": "PRIMARY",
+                            "key_len": "4",
+                            "ref": "milk_tea_sim_perf_20261203_test.oi.drink_id",
+                            "rows": "1",
+                            "Extra": ""
+                        }
+                    ]
+                },
+                {
+                    "sql": "SELECT COUNT(*) AS orders,MIN(DATE(ordered_at)) AS first_order_date,\n        MAX(DATE(ordered_at)) AS last_order_date FROM sales_order\n        WHERE ordered_at>=? AND ordered_at<DATE_ADD(?,INTERVAL 1 DAY)",
+                    "args": [
+                        "2026-01-01",
+                        "2026-12-31"
+                    ],
+                    "ms": 24.157047271728516,
+                    "explain": [
+                        {
+                            "id": 1,
+                            "select_type": "SIMPLE",
+                            "table": "sales_order",
+                            "type": "range",
+                            "possible_keys": "ix_order_time_store",
+                            "key": "ix_order_time_store",
+                            "key_len": "7",
+                            "ref": null,
+                            "rows": "25185",
+                            "Extra": "Using where; Using index"
+                        }
+                    ]
+                },
+                {
+                    "sql": "SELECT b.day,v.location_id,v.ingredient_id,b.delta,b.consumption,b.receipt,b.dispatch,b.opening,b.adjustment\n            FROM (SELECT DATE(m.occurred_at) AS day,m.inventory_id,\n            SUM(m.quantity_delta) AS delta,\n            -SUM(CASE WHEN m.movement_type='CONSUMPTION' THEN m.quantity_delta ELSE 0 END) AS consumption,\n            SUM(CASE WHEN m.movement_type='RECEIPT' THEN m.quantity_delta ELSE 0 END) AS receipt,\n            -SUM(CASE WHEN m.movement_type='DISPATCH' THEN m.quantity_delta ELSE 0 END) AS dispatch,\n            SUM(CASE WHEN m.movement_type='OPENING' THEN m.quantity_delta ELSE 0 END) AS opening,\n            SUM(CASE WHEN m.movement_type='ADJUSTMENT' THEN m.quantity_delta ELSE 0 END) AS adjustment\n            FROM inventory_movement m\n            WHERE m.occurred_at>=? AND m.occurred_at<DATE_ADD(?,INTERVAL 1 DAY)\n            GROUP BY DATE(m.occurred_at),m.inventory_id) b\n            JOIN inventory v ON v.inventory_id=b.inventory_id ORDER BY b.day",
+                    "args": [
+                        "2026-01-01",
+                        "2026-12-31"
+                    ],
+                    "ms": 1111.7429733276367,
+                    "explain": [
+                        {
+                            "id": 1,
+                            "select_type": "PRIMARY",
+                            "table": "v",
+                            "type": "index",
+                            "possible_keys": "PRIMARY",
+                            "key": "uq_inventory_pair",
+                            "key_len": "8",
+                            "ref": null,
+                            "rows": "100",
+                            "Extra": "Using index; Using temporary; Using filesort"
+                        },
+                        {
+                            "id": 1,
+                            "select_type": "PRIMARY",
+                            "table": "<derived2>",
+                            "type": "ref",
+                            "possible_keys": "key0",
+                            "key": "key0",
+                            "key_len": "4",
+                            "ref": "milk_tea_sim_perf_20261203_test.v.inventory_id",
+                            "rows": "1983",
+                            "Extra": ""
+                        },
+                        {
+                            "id": 2,
+                            "select_type": "DERIVED",
+                            "table": "m",
+                            "type": "range",
+                            "possible_keys": "ix_movement_inventory_time,ix_movement_time_flow",
+                            "key": "ix_movement_time_flow",
+                            "key_len": "7",
+                            "ref": null,
+                            "rows": "198383",
+                            "Extra": "Using where; Using index; Using temporary; Using filesort"
+                        }
+                    ]
+                },
+                {
+                    "sql": "SELECT b.day,b.destination_location_id,b.ingredient_id,SUM(b.quantity) AS quantity,\n            COUNT(*) AS transfer_count,SUM(b.minutes) AS total_minutes,AVG(b.minutes) AS minutes\n            FROM (SELECT DATE(t.received_at) AS day,t.destination_location_id,v.ingredient_id,t.transfer_id,\n                SUM(ti.quantity) AS quantity,\n                TIMESTAMPDIFF(MICROSECOND,t.dispatched_at,t.received_at)/60000000.0 AS minutes\n                FROM transfer t JOIN transfer_item ti ON ti.transfer_id=t.transfer_id\n                JOIN replenishment_request r ON r.request_id=ti.request_id JOIN inventory v ON v.inventory_id=r.inventory_id\n                WHERE t.status='RECEIVED' AND t.received_at>=? AND t.received_at<DATE_ADD(?,INTERVAL 1 DAY)\n                GROUP BY t.transfer_id,DATE(t.received_at),t.destination_location_id,v.ingredient_id,\n                    t.dispatched_at,t.received_at) b\n            GROUP BY b.day,b.destination_location_id,b.ingredient_id ORDER BY b.day",
+                    "args": [
+                        "2026-01-01",
+                        "2026-12-31"
+                    ],
+                    "ms": 121.53220176696777,
+                    "explain": [
+                        {
+                            "id": 1,
+                            "select_type": "PRIMARY",
+                            "table": "<derived2>",
+                            "type": "ALL",
+                            "possible_keys": null,
+                            "key": null,
+                            "key_len": null,
+                            "ref": null,
+                            "rows": "5600",
+                            "Extra": "Using temporary; Using filesort"
+                        },
+                        {
+                            "id": 2,
+                            "select_type": "DERIVED",
+                            "table": "v",
+                            "type": "index",
+                            "possible_keys": "PRIMARY",
+                            "key": "fk_inventory_ingredient",
+                            "key_len": "4",
+                            "ref": null,
+                            "rows": "100",
+                            "Extra": "Using index; Using temporary; Using filesort"
+                        },
+                        {
+                            "id": 2,
+                            "select_type": "DERIVED",
+                            "table": "r",
+                            "type": "ref",
+                            "possible_keys": "PRIMARY,fk_request_inventory",
+                            "key": "fk_request_inventory",
+                            "key_len": "4",
+                            "ref": "milk_tea_sim_perf_20261203_test.v.inventory_id",
+                            "rows": "56",
+                            "Extra": "Using index"
+                        },
+                        {
+                            "id": 2,
+                            "select_type": "DERIVED",
+                            "table": "ti",
+                            "type": "ref",
+                            "possible_keys": "fk_ti_transfer,fk_ti_request",
+                            "key": "fk_ti_request",
+                            "key_len": "8",
+                            "ref": "milk_tea_sim_perf_20261203_test.r.request_id",
+                            "rows": "1",
+                            "Extra": ""
+                        },
+                        {
+                            "id": 2,
+                            "select_type": "DERIVED",
+                            "table": "t",
+                            "type": "eq_ref",
+                            "possible_keys": "PRIMARY,ix_transfer_received",
+                            "key": "PRIMARY",
+                            "key_len": "8",
+                            "ref": "milk_tea_sim_perf_20261203_test.ti.transfer_id",
+                            "rows": "1",
+                            "Extra": "Using where"
+                        }
+                    ]
+                }
+            ]
+        },
+        "statistics_empty": {
+            "samples_ms": [
+                6.541013717651367,
+                3.289937973022461,
+                3.1278133392333984,
+                3.0488967895507812,
+                2.7658939361572266,
+                4.096031188964844,
+                3.5250186920166016,
+                3.027200698852539,
+                3.731966018676758,
+                12.219905853271484
+            ],
+            "median_ms": 3.4074783325195312,
+            "p95_ms": 12.219905853271484,
+            "max_ms": 12.219905853271484,
+            "first_ms": 16.932964324951172,
+            "sql": {
+                "samples_ms": [
+                    5.550146102905273,
+                    2.8586387634277344,
+                    2.6743412017822266,
+                    2.573728561401367,
+                    2.3565292358398438,
+                    3.4515857696533203,
+                    3.054380416870117,
+                    2.5556087493896484,
+                    3.1201839447021484,
+                    10.022163391113281
+                ],
+                "median_ms": 2.956509590148926,
+                "p95_ms": 10.022163391113281,
+                "max_ms": 10.022163391113281
+            },
+            "payload_bytes": 23408,
+            "result_sha256": "0e4159839124605828bc9f441e1382492196b2029f30a6d9b2092f6a5be74bd3",
+            "query_count": 6,
+            "slow_query_plans": []
+        },
+        "customer_orders": {
+            "samples_ms": [
+                1.4309883117675781,
+                1.0809898376464844,
+                1.1141300201416016,
+                1.171112060546875,
+                1.0879039764404297,
+                1.085042953491211,
+                1.1219978332519531,
+                1.3539791107177734,
+                1.4369487762451172,
+                1.9850730895996094
+            ],
+            "median_ms": 1.146554946899414,
+            "p95_ms": 1.9850730895996094,
+            "max_ms": 1.9850730895996094,
+            "first_ms": 9.373188018798828,
+            "sql": {
+                "samples_ms": [
+                    1.0738372802734375,
+                    0.8480548858642578,
+                    0.8411407470703125,
+                    0.8940696716308594,
+                    0.8387565612792969,
+                    0.8533000946044922,
+                    0.8769035339355469,
+                    1.0447502136230469,
+                    1.1012554168701172,
+                    1.3270378112792969
+                ],
+                "median_ms": 0.8854866027832031,
+                "p95_ms": 1.3270378112792969,
+                "max_ms": 1.3270378112792969
+            },
+            "payload_bytes": 1992,
+            "result_sha256": "3ce83fe785e66784854968c3436e21aa80c825c108e5d7412c935e9b99cb9e70",
+            "query_count": 3,
+            "slow_query_plans": []
+        },
+        "catalog": {
+            "samples_ms": [
+                7.6999664306640625,
+                5.270957946777344,
+                16.53599739074707,
+                7.517814636230469,
+                4.742860794067383,
+                4.385948181152344,
+                4.785060882568359,
+                4.970073699951172,
+                5.764007568359375,
+                5.259990692138672
+            ],
+            "median_ms": 5.265474319458008,
+            "p95_ms": 16.53599739074707,
+            "max_ms": 16.53599739074707,
+            "first_ms": 15.601873397827148,
+            "sql": {
+                "samples_ms": [
+                    6.58726692199707,
+                    4.352331161499023,
+                    14.297723770141602,
+                    6.39653205871582,
+                    4.010438919067383,
+                    3.6537647247314453,
+                    3.926515579223633,
+                    4.154682159423828,
+                    4.708051681518555,
+                    4.446506500244141
+                ],
+                "median_ms": 4.399418830871582,
+                "p95_ms": 14.297723770141602,
+                "max_ms": 14.297723770141602
+            },
+            "payload_bytes": 29469,
+            "result_sha256": "6152eff81d6ea0929de0209f9bb131a1f26dfd0f4968293b0929ea667e51dc69",
+            "query_count": 13,
+            "slow_query_plans": []
+        },
+        "transfers": {
+            "samples_ms": [
+                78.10711860656738,
+                86.01093292236328,
+                93.81508827209473,
+                69.9930191040039,
+                74.8748779296875,
+                56.65993690490723,
+                80.51514625549316,
+                111.9999885559082,
+                109.95793342590332,
+                103.51991653442383
+            ],
+            "median_ms": 83.26303958892822,
+            "p95_ms": 111.9999885559082,
+            "max_ms": 111.9999885559082,
+            "first_ms": 65.45090675354004,
+            "sql": {
+                "samples_ms": [
+                    76.65681838989258,
+                    84.40470695495605,
+                    91.6299819946289,
+                    68.62568855285645,
+                    73.11892509460449,
+                    55.313825607299805,
+                    78.8733959197998,
+                    110.28861999511719,
+                    104.06804084777832,
+                    100.38185119628906
+                ],
+                "median_ms": 81.63905143737793,
+                "p95_ms": 110.28861999511719,
+                "max_ms": 110.28861999511719
+            },
+            "payload_bytes": 48948,
+            "result_sha256": "e39e154a42b88487796fcd0863152c159e8a0445401e4962f742940b2a66e54e",
+            "query_count": 7,
+            "slow_query_plans": []
+        }
+    }
+}

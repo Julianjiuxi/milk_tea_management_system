@@ -1,0 +1,18 @@
+{
+    "database": "milk_tea_ms",
+    "applied": true,
+    "statements": [
+        "ALTER TABLE `inventory_movement` DROP INDEX `ix_movement_inventory_time`, ADD INDEX `ix_movement_inventory_time` (`inventory_id`,`occurred_at`,`quantity_delta`)",
+        "ALTER TABLE `inventory_movement` ADD INDEX `ix_movement_time_flow` (`occurred_at`,`inventory_id`,`movement_type`,`quantity_delta`)",
+        "ALTER TABLE `replenishment_request` ADD INDEX `ix_request_time` (`created_at`)",
+        "ALTER TABLE `transfer` ADD INDEX `ix_transfer_dispatched` (`dispatched_at`)",
+        "ALTER TABLE `transfer` ADD INDEX `ix_transfer_received` (`status`,`received_at`)"
+    ],
+    "note": "DDL commits implicitly. Apply during a maintenance window after exporting a backup. No business rows are changed.",
+    "backup": {
+        "path": "D:\\\u684c\u9762\\database\\Db_trail\\milk_tea_management_system\\tmp\\backups\\indexes-milk_tea_ms-20261203-205929-0eeba1.sql",
+        "bytes": 1009680,
+        "sha256": "a9edcf5ef9831c5c95be546a036f5a4ef8b7775b2bc07b318993163e7eb14e5b"
+    },
+    "business_data_unchanged": true
+}

@@ -1,0 +1,13 @@
+{
+    "database": "milk_tea_sim_perf_20261203_test",
+    "violations": {
+        "same_order_drink_price": 0,
+        "consumption_event_time": 0,
+        "consumption_store": 0,
+        "transfer_effect_reconstruction": 0,
+        "active_request_uniqueness": 0,
+        "transfer_status_reconstruction": 0
+    },
+    "passed": true,
+    "scope": "Current data supports the documented reconstruction assumptions; this is not a proof that all 17 physical tables are in BCNF."
+}

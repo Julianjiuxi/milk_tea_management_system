@@ -34,6 +34,14 @@ async function request(path, body, cookie) {
   assert.equal((await request("/backend/api/business.php",{action:"maintenance",kind:"center_inventory",location_id:1,items:[]},customer.cookie)).status,403);
   const publicCatalog=await request("/backend/api/data.php?view=catalog",undefined,customer.cookie);
   assert.ok(!publicCatalog.data.employees && !publicCatalog.data.inventory);
+  assert.equal((await request('/backend/api/data.php?view=directory&kind=employees',undefined,customer.cookie)).status,403);
+  assert.equal((await request('/backend/api/data.php?view=directory&kind=drinks&store_id=1&page_size=101',undefined,customer.cookie)).status,400);
+  assert.equal((await request('/backend/api/data.php?view=transfers&request_status=invalid',undefined,admin.cookie)).status,400);
+  assert.equal((await request('/backend/api/data.php?view=movements&inventory_id=1&start=2026-02-30',undefined,admin.cookie)).status,400);
+  const directory=await request('/backend/api/data.php?view=directory&kind=drinks&store_id=1&page_size=1&page=2',undefined,customer.cookie);
+  assert.equal(directory.status,200);assert.equal(directory.data.records.length,1);assert.ok(directory.data.pagination.total>=2);
+  const filtered=await request('/backend/api/data.php?view=orders&start=1900-01-01&end=1900-01-01',undefined,customer.cookie);
+  assert.equal(filtered.data.total,0);assert.equal(filtered.data.orders.length,0);
   const store=publicCatalog.data.stores[0].id,drink=publicCatalog.data.drinks[0].id;
   const order=await request("/backend/api/business.php",{action:"checkout",store_id:store,time:"2000-01-01 00:00:00",ordered_at:"2000-01-01 00:00:00",items:[{drink_id:drink,quantity:1,price:0.01,maker_employee_id:9999}]},customer.cookie);
   assert.equal(order.status,200);assert.ok(order.data.order.order_id || order.data.order.id);

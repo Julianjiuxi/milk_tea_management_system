@@ -1,0 +1,26 @@
+{
+    "baseline_commit": "cf07f9b",
+    "database": "milk_tea_sim_perf_20261203_test",
+    "checks": {
+        "day": {
+            "identical": true,
+            "sha256": "0e47ad5ef42a4650f555b24306fc3d95ac1be55dbcc2dfc79f89c662f3171b07"
+        },
+        "week": {
+            "identical": true,
+            "sha256": "c542a30d151d5b7463c28e3569e37485771c8fa2cc3e0b162d7997198f237745"
+        },
+        "month": {
+            "identical": true,
+            "sha256": "bcd43f315bccc136aa59987e46c844c7e081c50c5f38485b44d4545de63491d2"
+        },
+        "year": {
+            "identical": true,
+            "sha256": "bdbc6250ef0669e8e5dcb8c028883494c2b2a708c3c8b8ab8add4950e74431c7"
+        },
+        "empty": {
+            "identical": true,
+            "sha256": "068133255e1466043c9badb0251f5929f21e747a06311bfc527e6bed9f78b79e"
+        }
+    }
+}

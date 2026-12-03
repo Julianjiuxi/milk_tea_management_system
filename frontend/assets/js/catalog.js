@@ -1,6 +1,7 @@
 // Same-origin PHP gateway. There is no browser-owned business data.
 const DataAPI = {
   async request(path, body) {
+    const started=performance.now();
     const response = await fetch("../backend/api/" + path, {
       method: body === undefined ? "GET" : "POST",
       credentials: "same-origin",
@@ -14,7 +15,7 @@ const DataAPI = {
       error.details = data || {};
       throw error;
     }
-    document.dispatchEvent(new CustomEvent("api-timing", { detail: { query: data.query_ms, elapsed: data.elapsed_ms } }));
+    document.dispatchEvent(new CustomEvent("api-timing", { detail: { query: data.query_ms, elapsed: data.elapsed_ms, roundtrip:(performance.now()-started).toFixed(2) } }));
     return data;
   },
   get(view, params = {}) { return this.request("data.php?" + new URLSearchParams({ view, ...params })); },
@@ -22,8 +23,9 @@ const DataAPI = {
 };
 const Catalog = (() => {
   let state = { stores: [], categories: [], drinks: [], menus: {}, recipes: {}, employees: [], ingredients: [], locations: [], inventory: [] };
-  async function refresh() {
-    const data = await DataAPI.get("catalog");
+  async function refresh(params={}) {
+    const id=new URLSearchParams(location.search).get('store_id');
+    const data = await DataAPI.get("catalog",{...(id?{store_id:id}:{}),...params});
     const menus = {}, recipes = {};
     for (const offer of data.menus) {
       (menus[offer.store_id] ||= {})[offer.drink_id] = {
@@ -38,7 +40,7 @@ const Catalog = (() => {
       stores: data.stores.map(s => ({ ...s, id: Number(s.id), locationId: Number(s.locationId) })),
       categories,
       drinks: data.drinks.map(d => ({ ...d, id: Number(d.id), categoryId: Number(d.categoryId) })),
-      menus, recipes,
+      menus, recipes, pagination:data.pagination||{},
       locations: data.locations || [],
       ingredients: (data.ingredients || []).map(i => ({ ...i, id: Number(i.id) })),
       inventory: data.inventory || [],
@@ -49,8 +51,23 @@ const Catalog = (() => {
     };
     return state;
   }
+  const sequences={};
+  async function load(kind,params={}) {
+    const token=sequences[kind]=(sequences[kind]||0)+1;
+    const data=await DataAPI.get('directory',{kind,...params});
+    if(token!==sequences[kind])return null;
+    state.pagination[kind]=data.pagination;
+    if(kind==='drinks') {
+      state.drinks=data.records.map(d=>({...d,id:Number(d.id),categoryId:Number(d.categoryId)}));
+      state.recipes={};
+      for(const r of data.recipes||[])(state.recipes[r.drink_id]||=[]).push({ing:Number(r.ingredient_id),qty:Number(r.amount)});
+      for(const m of data.menus||[])(state.menus[m.store_id]||={})[m.drink_id]={price:Number(m.current_price),isAvailable:Boolean(Number(m.is_available))};
+    } else if(kind==='employees')state.employees=data.records.map(e=>({...e,id:Number(e.id),storeId:Number(e.storeId),categoryIds:(data.assignments||[]).filter(a=>Number(a.employee_id)===Number(e.id)).map(a=>Number(a.category_id))}));
+    else if(kind==='inventory')state.inventory=data.records;
+    return data;
+  }
   return {
-    refresh,
+    refresh,load,
     snapshot: () => structuredClone(state),
     get stores() { return state.stores; },
     get categories() { return state.categories; },

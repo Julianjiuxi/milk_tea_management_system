@@ -1,203 +1,187 @@
-# BCNF 审查记录
+# 关系模式、函数依赖与范式正式复核
 
-审查对象：[01_schema.sql](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L7-L175) 中定稿的 17 张表（14 张实体表 + 3 张关联表）。
+审查日期：2026-12-03。对象：`sql/01_schema.sql` 的 17 张业务表及 PHP 业务语义。本文替代原来“17 表全部 BCNF”的结论。性能索引不改变业务属性、键或 ER 联系。
 
-## 1. 判定标准与审查方法
+**结论：基础业务关系可以给出 BCNF 逻辑设计；当前物理实现保留派生属性、状态标记和流水副本，不能无条件称为 17 张物理表全部达到 BCNF/3NF。** 本文给出完整模式、键、依赖、严格例外和可无损重建的规范化方案。本次保留定稿 ER 和现有 17 表，未执行拆表迁移。若评分要求物理表逐一满足 3NF，必须采用第 5 节方案并重新迁移、验收；仅提交本文不能使物理冗余自动符合该要求。
 
-**BCNF 定义**：关系 R 满足 BCNF，当且仅当对 R 的每一个**非平凡函数依赖** X → Y，左部 X 都是 R 的**超键**（能唯一确定整行）。等价表述：所有决定因素（determinant）都必须是候选键。
+## 1. 定义、证明方法与语义边界
 
-审查方法：
+FD `X→Y`：在任意合法实例中，X 相同的元组，其 Y 必相同。一次快照中的偶然相同不是业务 FD；有无 UNIQUE 也不是发现 FD 的唯一依据。
 
-1. 从建表语句中提取每张表的**主键**与**唯一约束**，据此推出**候选键**（最小超键）；
-2. 枚举该表在业务语义下的**非平凡函数依赖**；
-3. 逐个判断决定因素是否为超键，给出 BCNF 结论。
+- 属性闭包 `X+`：反复应用 F，直到无法增加属性。
+- 超键：`X+=R`；候选键：没有真子集仍为超键的 X。
+- BCNF：F+ 中每个非平凡 `X→A` 的 X 都是超键。
+- 3NF：每个非平凡 `X→A` 的 X 是超键，或 A 是某个候选键的成员（主属性）。BCNF 蕴含 3NF。
+- 对二元分解，交集决定一个分关系时，相对 F 无损。依赖保持另需验证投影依赖之并能推出 F；BCNF 分解并非总保持依赖。
 
-说明：跨表参与约束与库存/流水的原子效应由 PHP 层强制（[01_schema.sql#L176](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L176)），不属于单张表的函数依赖，故不在逐表判定范围内。
+这些是经典无 NULL 关系模型的定义。SQL 可空列须解释为可选事实/分支，不能把 NULL 直接当自然键。MariaDB UNIQUE 允许多个 NULL，故可空 UNIQUE 不等于全表候选键。[课程讲义](https://www.cs.rpi.edu/~sibel/csci4380/fall2020/course_notes/normalization.html)；[MariaDB NULL 文档](https://mariadb.com/docs/server/reference/data-types/null-values)。
 
-## 2. 逐表审查
+业务假设：
 
-### 2.1 customer
+1. 同名顾客、门店、饮品及同网格/地址的地点可以存在。手机号、员工登录名、分类名、原料名分别唯一；相等遵循数据库排序规则。
+2. 每个员工只归属一个门店，可以负责多个分类；一个分类可由多个员工负责。
+3. 配方的饮品—原料组合确定用量；菜单的门店—饮品组合确定当前价格和可售状态。
+4. 同地同原料只有一个库存档案。库存、容量和阈值无固定数值依赖；40%/25%/80% 是初始化值，之后可独立调整。
+5. 顾客可在同一时刻多次购买；顾客/门店/时间不构成订单键。同一订单的同一饮品可拆成不同制作人的多条明细，故 `(order_id,drink_id)` 不是明细键。
+6. 当前下单流程在一个事务内读取门店售价，同单同饮品使用同一单价。这产生第 5.1 节的 FD。当前“选择首名合资格员工”的算法不提升为永久业务 FD。
+7. 批次可有多行对应同一请求，一个请求可由多个批次供应；`(transfer_id,request_id)` 不是调拨明细键。
+8. 消耗流水与订单事件同刻；调出/签收流水分别与发货/收货事件同刻，数量与调拨明细相符。当前配方不能用于重算历史耗用量。
 
-- 定义：[L7-L12](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L7-L12)；主键 customer_id（[L8](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L8)）；唯一约束 phone（[L10](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L10)）。
-- 候选键：`{customer_id}`、`{phone}`。
-- 非平凡函数依赖：`customer_id → name, phone, password_hash`；`phone → customer_id, name, password_hash`。
-- 判定：两个决定因素均为候选键（超键），**满足 BCNF**。
+## 2. 完整物理关系模式
 
-### 2.2 location
+PK 为主键，AK 为额外全表候选键，`?` 表示 SQL 可空。可空唯一索引单独讨论。
 
-- 定义：[L13-L20](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L13-L20)；主键 location_id（[L14](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L14)），无其他唯一约束（name 未加 UNIQUE）。
-- 候选键：`{location_id}`。
-- 非平凡函数依赖：仅 `location_id → name, location_type, grid_x, grid_y, address`。
-- 判定：唯一决定因素即候选键，**满足 BCNF**。
+```text
+Customer(customer_id PK, name, phone AK, password_hash)
+Location(location_id PK, name, location_type, grid_x, grid_y, address)
+Store(store_id PK, location_id AK FK→Location)
+Category(category_id PK, name AK)
+Drink(drink_id PK, category_id FK→Category, name, description)
+Employee(employee_id PK, store_id FK→Store, name, login_name AK, password_hash, role)
+EmployeeCategory(employee_id FK→Employee, category_id FK→Category;
+                 PK=(employee_id,category_id))
+Ingredient(ingredient_id PK, name AK, unit)
+Recipe(drink_id FK→Drink, ingredient_id FK→Ingredient, amount;
+       PK=(drink_id,ingredient_id))
+StoreMenu(store_id FK→Store, drink_id FK→Drink, current_price, is_available;
+          PK=(store_id,drink_id))
+Inventory(inventory_id PK, location_id FK→Location, ingredient_id FK→Ingredient,
+          on_hand, capacity?, reorder_point, reserve_level;
+          AK=(location_id,ingredient_id))
+SalesOrder(order_id PK, customer_id FK→Customer, store_id FK→Store, ordered_at)
+OrderItem(order_item_id PK, order_id FK→SalesOrder, drink_id FK→Drink,
+          maker_employee_id FK→Employee, quantity, unit_price)
+ReplenishmentRequest(request_id PK, inventory_id FK→Inventory,
+                     requested_quantity, created_at, status, active_inventory_id? generated)
+Transfer(transfer_id PK, source_location_id FK→Location,
+         destination_location_id FK→Location, dispatched_at, received_at?, status,
+         expected_arrival_at?)
+TransferItem(transfer_item_id PK, transfer_id FK→Transfer,
+             request_id FK→ReplenishmentRequest, quantity)
+InventoryMovement(movement_id PK, inventory_id FK→Inventory,
+                  order_item_id? FK→OrderItem, transfer_item_id? FK→TransferItem,
+                  quantity_delta, movement_type, occurred_at)
+```
 
-### 2.3 store
+地址、描述使用非空列，未填写时用空字符串；它们不决定其他业务属性。CENTER 的 capacity=NULL 表达“不设业务上限”，不是库存无限。
 
-- 定义：[L21-L25](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L21-L25)；主键 store_id（[L22](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L22)）；location_id 加唯一约束（[L23](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L23)）。
-- 候选键：`{store_id}`、`{location_id}`。
-- 非平凡函数依赖：`store_id → location_id`；`location_id → store_id`（1:1 关系，双向均成立）。
-- 判定：两决定因素均为候选键，**满足 BCNF**。
+## 3. 基础 FD、键与逐关系判定
 
-### 2.4 category
+`K→rest` 缩写 `K→R−K`；证明时将右部拆成单属性。该合写清单不冒称已是最小覆盖。分号分隔不同候选键。
 
-- 定义：[L26-L29](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L26-L29)；主键 category_id（[L27](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L27)）；name 唯一（[L28](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L28)）。
-- 候选键：`{category_id}`、`{name}`。
-- 非平凡函数依赖：`category_id → name`；`name → category_id`。
-- 判定：决定因素均为候选键，**满足 BCNF**。
+| 关系 | 候选键 | 基础 FD | 结论 |
+|---|---|---|---|
+| Customer | customer_id；phone | customer_id→rest；phone→customer_id | BCNF |
+| Location | location_id | location_id→rest | BCNF |
+| Store | store_id；location_id | store_id→location_id；location_id→store_id | BCNF |
+| Category | category_id；name | category_id→name；name→category_id | BCNF |
+| Drink | drink_id | drink_id→rest | BCNF |
+| Employee | employee_id；login_name | employee_id→rest；login_name→employee_id | BCNF |
+| EmployeeCategory | (employee_id,category_id) | 无非平凡 FD | BCNF |
+| Ingredient | ingredient_id；name | ingredient_id→name,unit；name→ingredient_id | BCNF |
+| Recipe | (drink_id,ingredient_id) | (drink_id,ingredient_id)→amount | BCNF |
+| StoreMenu | (store_id,drink_id) | (store_id,drink_id)→current_price,is_available | BCNF |
+| Inventory | inventory_id；(location_id,ingredient_id) | inventory_id→rest；(location_id,ingredient_id)→inventory_id | BCNF，按上述可选容量解释 |
+| SalesOrder | order_id | order_id→customer_id,store_id,ordered_at | BCNF |
+| OrderItem | order_item_id | order_item_id→rest；(order_id,drink_id)→unit_price | **当前统一定价规则下不满足 3NF/BCNF** |
+| RequestBase，去除生成列 | request_id | request_id→inventory_id,requested_quantity,created_at,status | BCNF；完整物理表见第 4 节 |
+| TransferCore，去除派生状态和可选事实 | transfer_id | transfer_id→source,destination,dispatched_at | BCNF；完整物理表见第 5 节 |
+| TransferItem | transfer_item_id | transfer_item_id→transfer_id,request_id,quantity | BCNF |
+| InventoryMovement | movement_id，全表 | movement_id→rest；非空分支还有其他 FD | **不能直接判为 BCNF** |
 
-### 2.5 drink
+对于只含键决定其余属性的 FD 集：不含任何候选键的 X 不能触发能增加属性的基础 FD，因而不能推出非平凡依赖；包含键的 X 是超键。这覆盖 F+，而非仅检查显式清单。
 
-- 定义：[L30-L36](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L30-L36)；主键 drink_id（[L31](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L31)）；category_id 为外键（[L32](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L32)、[L35](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L35)），非决定因素。
-- 候选键：`{drink_id}`。
-- 非平凡函数依赖：仅 `drink_id → category_id, name, description`（name 未加唯一约束，不存在 `name →` 依赖）。
-- 判定：唯一决定因素即候选键，**满足 BCNF**。
+闭包与最小性：Customer 的 `{phone}+` 先得到 customer_id，再得到全部属性；空集闭包为空，phone 为最小键。Inventory 的 `{location_id,ingredient_id}+` 先得到 inventory_id，再得到全部属性；任一单列都不能得到 inventory_id，组合最小。Recipe 中单个 drink_id 不能确定原料或用量，单个 ingredient_id 不能确定饮品或用量，组合才是键。
 
-### 2.6 employee
+EmployeeCategory 的二元关系在给定语义下无非平凡 FD，故 BCNF。原文“所有全键表天然 BCNF”对一般关系不成立，不能用作通用证明。
 
-- 定义：[L37-L45](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L37-L45)；主键 employee_id（[L38](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L38)）；login_name 唯一（[L41](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L41)）。
-- 候选键：`{employee_id}`、`{login_name}`。
-- 非平凡函数依赖：`employee_id → store_id, name, login_name, password_hash, role`；`login_name → employee_id, store_id, name, password_hash, role`。
-- 判定：决定因素均为候选键，**满足 BCNF**。
+## 4. 技术列、NULL 与约束的边界
 
-### 2.7 employee_category（关联表）
+### 4.1 活动补货唯一索引
 
-- 定义：[L46-L52](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L46-L52)；复合主键 `(employee_id, category_id)`（[L49](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L49)）。
-- 候选键：`{employee_id, category_id}`。
-- 非平凡函数依赖：全键关系，无任何非主属性，只有平凡依赖。
-- 判定：**满足 BCNF**（全键表必然满足）。
+生成列为 `CASE WHEN status IN ('OPEN','PARTIAL') THEN inventory_id ELSE NULL END`。多条已结束请求可以同时取 NULL，因此 active_inventory_id 不是全表键。活动请求子关系中 inventory_id 才是额外候选键。
 
-### 2.8 ingredient
+若把生成列当普通属性，存在 `(inventory_id,status)→active_inventory_id`；左部非超键，右部也非全表主属性，故这个完整属性集不能宣称 3NF/BCNF。排除技术列后的 RequestBase 是明确命名的另一逻辑关系。数据库自动生成能防止手工更新副本，却不会改变范式定义。[MariaDB 生成列文档](https://mariadb.com/docs/server/reference/sql-statements/data-definition/create/generated-columns)。
 
-- 定义：[L53-L57](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L53-L57)；主键 ingredient_id（[L54](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L54)）；name 唯一（[L55](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L55)）。
-- 候选键：`{ingredient_id}`、`{name}`。
-- 非平凡函数依赖：`ingredient_id → name, unit`；`name → ingredient_id, unit`。
-- 判定：决定因素均为候选键，**满足 BCNF**。
+### 4.2 流水可空唯一索引
 
-### 2.9 recipe（关联表）
+`(order_item_id,inventory_id)` 只在 CONSUMPTION 子关系是候选键；`(transfer_item_id,movement_type)` 只在 DISPATCH/RECEIPT 子关系是候选键。手工流水两个来源都可为 NULL，因此二者均非全表键。
 
-- 定义：[L58-L66](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L58-L66)；复合主键 `(drink_id, ingredient_id)`（[L62](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L62)）。
-- 候选键：`{drink_id, ingredient_id}`。
-- 非平凡函数依赖：`(drink_id, ingredient_id) → amount`，决定因素即完整主键。
-- 判定：**满足 BCNF**。
+`order_item_id→movement_type` 不能不加条件套到整个 SQL 表：NULL 行有多种类型。在非空消耗子关系中类型是常量，应从逻辑关系去掉，再在统一视图补回标签。**不能因为依赖源于 CHECK 就不分析它。**
 
-### 2.10 store_menu（关联表）
+### 4.3 调拨状态与收货时间
 
-- 定义：[L67-L77](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L67-L77)；复合主键 `(store_id, drink_id)`（[L72](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L72)）。
-- 候选键：`{store_id, drink_id}`。
-- 非平凡函数依赖：`(store_id, drink_id) → current_price, is_available`，决定因素即完整主键。
-- 判定：**满足 BCNF**。售价随门店下沉为门店属性，避免了 `drink_id → price` 这类跨店依赖。
+两个状态满足 `IN_TRANSIT ⇔ received_at IS NULL`，状态可由收货事实是否存在推导。原文“CHECK 不是 FD 所以不影响范式”的推断不成立。经典 FD 不直接把 SQL NULL 当普通值；第 5.3 节的无 NULL 可选关系能明确表达事实。
 
-### 2.11 inventory
+### 4.4 跨表规则和历史快照
 
-- 定义：[L78-L94](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L78-L94)；主键 inventory_id（[L79](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L79)）；唯一约束 `(location_id, ingredient_id)`（[L87](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L87)）。
-- 候选键：`{inventory_id}`、`{location_id, ingredient_id}`。
-- 非平凡函数依赖：`inventory_id → location_id, ingredient_id, on_hand, capacity, reorder_point, reserve_level`；`(location_id, ingredient_id) → inventory_id, on_hand, capacity, reorder_point, reserve_level`。
-- 其余说明：`on_hand / capacity / reorder_point / reserve_level` 之间仅有 CHECK 约束（[L88-L91](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L88-L91)），不构成数值函数依赖。
-- 判定：决定因素均为候选键，**满足 BCNF**。
+员工归属正确门店、库存属于目的地、库存等于累计流水，属于连接/聚合一致性规则。它们若进一步推出同表 FD，例如消耗分支 `order_item_id→occurred_at`，就必须分析。
 
-### 2.12 sales_order
+成交单价和当前菜单价是两个时间的事实，历史消耗与当前配方同理。不能用当前值覆盖历史。历史字段本身合理，需要处理的是同一历史事实在多行重复。
 
-- 定义：[L95-L104](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L95-L104)；主键 order_id（[L96](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L96)）；customer_id / store_id 为外键，附加索引非唯一（[L100-L101](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L100-L101)）。
-- 候选键：`{order_id}`。
-- 非平凡函数依赖：仅 `order_id → customer_id, store_id, ordered_at`。
-- 判定：唯一决定因素即候选键，**满足 BCNF**。
+## 5. BCNF 逻辑分解、无损恢复与依赖保持
 
-### 2.13 order_item
+以下是**已论证、尚未迁移的逻辑方案**。一个 ER 实体可以映射为多个关系；固定实体数不是范式证明的数学前提。
 
-- 定义：[L105-L116](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L105-L116)；主键 order_item_id（[L106](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L106)）；order_id / drink_id / maker_employee_id 为外键（[L107-L109](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L107-L109)）。
-- 候选键：`{order_item_id}`。
-- 非平凡函数依赖：仅 `order_item_id → order_id, drink_id, maker_employee_id, quantity, unit_price`。三者外键均不能决定整行（同一订单可多行、同一饮品可多单）。
-- 判定：**满足 BCNF**。`unit_price`（[L111](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L111)）成交价快照不构成违反，详见 §3.3。
+### 5.1 订单明细的单价重复
 
-### 2.14 replenishment_request
+```text
+OrderPrice(order_id, drink_id, unit_price)         PK=(order_id,drink_id)
+OrderLine(order_item_id, order_id, drink_id, maker_employee_id, quantity)
+                                                 PK=order_item_id
+```
 
-- 定义：[L117-L129](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L117-L129)；主键 request_id（[L118](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L118)）；生成列 active_inventory_id（[L124-L125](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L124-L125)）并加唯一约束（[L126](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L126)）。
-- 候选键：`{request_id}`、`{active_inventory_id}`（仅对非 NULL 值成立）。
-- 非平凡函数依赖：
-  - `request_id → inventory_id, requested_quantity, created_at, status, active_inventory_id`；
-  - `active_inventory_id → request_id`（唯一约束）；
-  - `(inventory_id, status) → active_inventory_id`（生成列定义）。
-- 判定：业务键 `{request_id}` 覆盖全部非平凡依赖；最后一个依赖由**技术性生成列**引起，属于本表唯一需要说明的边界情况，详见 §3.1。按技术列排除的立场判为 **满足 BCNF**。
+交集 `(order_id,drink_id)` 是 OrderPrice 的键，故自然连接无损。由 `order_item_id→order_id,drink_id` 和 `order_id,drink_id→unit_price` 可推出原 `order_item_id→unit_price`，依赖保持。每个非平凡决定因素都是对应关系的键，二者 BCNF。制作人和数量仍可按行不同，不合并业务明细。
 
-### 2.15 transfer
+若未来明确允许同单同饮品不同单价，则撤销统一定价 FD，原 OrderItem 可在新语义下 BCNF；不能为证明而假称当前已有行级定价功能。
 
-- 定义：[L130-L145](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L130-L145)；主键 transfer_id（[L131](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L131)）；source / destination 为外键（[L143-L144](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L143-L144)）。
-- 候选键：`{transfer_id}`。
-- 非平凡函数依赖：仅 `transfer_id → source_location_id, destination_location_id, dispatched_at, received_at, status, expected_arrival_at`。
-- 判定：**满足 BCNF**。`status` 与 `received_at` 由 CHECK 约束绑定（[L140-L142](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L140-L142)），属约束而非函数依赖，详见 §3.4。
+### 5.2 补货请求与活动约束
 
-### 2.16 transfer_item
+```text
+RequestBase(request_id,inventory_id,requested_quantity,created_at,status)
+ActiveRequest(inventory_id,request_id) -- 活动状态筛选的派生关系，两个列各自为键
+```
 
-- 定义：[L146-L154](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L146-L154)；主键 transfer_item_id（[L147](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L147)）；transfer_id / request_id 为外键（[L148-L149](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L148-L149)）。
-- 候选键：`{transfer_item_id}`。
-- 非平凡函数依赖：仅 `transfer_item_id → transfer_id, request_id, quantity`。
-- 判定：**满足 BCNF**。
+RequestBase 的非平凡 FD 由 request_id 决定，BCNF。ActiveRequest 由筛选产生，无需重复存储；技术列通过 CASE 可完全恢复，投影再重建无信息损失。活动唯一性仍需数据库约束或持有地点锁的事务维护，不会因分解而自动解决并发问题。
 
-### 2.17 inventory_movement
+### 5.3 调拨的可选事实
 
-- 定义：[L155-L175](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L155-L175)；主键 movement_id（[L156](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L156)）；唯一约束 `(order_item_id, inventory_id)`（[L163](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L163)）与 `(transfer_item_id, movement_type)`（[L164](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L164)）。
-- 候选键：`{movement_id}`、`{order_item_id, inventory_id}`（非 NULL 时）、`{transfer_item_id, movement_type}`。
-- 非平凡函数依赖：
-  - `movement_id → inventory_id, order_item_id, transfer_item_id, quantity_delta, movement_type, occurred_at`；
-  - `(order_item_id, inventory_id) → movement_id`；
-  - `(transfer_item_id, movement_type) → movement_id`。
-- 其余说明：`movement_type` 与两个外键的非空性、`quantity_delta` 的符号由 CHECK 绑定（[L166-L170](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L166-L170)），产生一个约束派生依赖，详见 §3.2。
-- 判定：显式声明的主键/唯一键均为超键，**满足 BCNF**。
+```text
+TransferCore(transfer_id,source_location_id,destination_location_id,dispatched_at)
+TransferETA(transfer_id,expected_arrival_at)
+TransferReceipt(transfer_id,received_at)
+```
 
-## 3. 边界情况说明
+三关系均以 transfer_id 为键，全部非键属性由键决定，故 BCNF。ETA/Receipt 仅在事实存在时保存一行，无 NULL。状态按 Receipt 是否存在计算。
 
-### 3.1 replenishment_request 的生成列（[L123-L126](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L123-L126)）
+Core LEFT JOIN ETA LEFT JOIN Receipt 可恢复原事实，再按 Receipt 是否存在补状态。可选表的键防止增殖行，外键防止游离事实，拆回有值事实可得到原关系，表示双向可恢复。这是**可选事实的无损编码**，不是对含 NULL 原表直接套经典自然连接无损定理。未限制理论运输时间，提前签收仍可记录。
 
-`active_inventory_id = CASE WHEN status IN ('OPEN','PARTIAL') THEN inventory_id ELSE NULL END`，因此存在函数依赖 `(inventory_id, status) → active_inventory_id`，其左部不是超键。
+### 5.4 流水事件子关系
 
-- 该列在注释中被明确标注为「Derived technical index key; not an additional business attribute」（[L123](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L123)），其用途是在 MySQL 缺少「部分唯一索引」时，保证**同一库存至多一条活动补货申请**（[L126](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L126)）。
-- 纯技术派生列不承载业务语义，在规范化分析中通常从关系属性集中排除；据此本记录判定为**满足 BCNF**。
-- 若评审要求「把生成列也视作普通属性」，则该表在严格意义下**不满足 BCNF**。建议在此处保留一句显式声明以回避歧义。
+```text
+ManualMovement(movement_id,inventory_id,quantity_delta,movement_type,occurred_at)
+    PK=movement_id; movement_type∈{OPENING,ADJUSTMENT}
+ConsumptionEffect(movement_id,order_item_id,inventory_id,quantity_delta)
+    PK=movement_id; AK=(order_item_id,inventory_id)
+TransferEffect(movement_id,transfer_item_id,movement_type)
+    PK=movement_id; AK=(transfer_item_id,movement_type)
+    movement_type∈{DISPATCH,RECEIPT}
+```
 
-### 3.2 inventory_movement 的约束派生依赖（[L166-L170](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L166-L170)）
+ConsumptionEffect 的时间通过 OrderLine→SalesOrder.ordered_at 取得，类型在统一视图补为 CONSUMPTION。实际耗用量保留，因为当前配方不是历史配方。原消耗分支中 order_item_id 决定 occurred_at，却不能确定整行，正是要去除的重复。
 
-CHECK 规定 `order_item_id` 非空当且仅当 `movement_type = 'CONSUMPTION'`，故对所有合法实例成立 `order_item_id → movement_type`，左部非超键。
+TransferEffect 数量由 TransferItem.quantity 加类型的正负号得到；DISPATCH 的库存通过 `(source_location_id,请求库存的 ingredient_id)` 找到，RECEIPT 使用请求的 inventory_id；时间来自 dispatched_at 或 TransferReceipt.received_at。库存自然键保证连接唯一。
 
-- 该依赖由完整性约束而非业务独立属性产生；`transfer_item_id` 则**不**决定 `movement_type`（同一调拨明细可同时产生 DISPATCH 与 RECEIPT 两条流水）。
-- 本记录不将其计为业务函数依赖，判为**满足 BCNF**。
+三个关系均为 BCNF：ManualMovement 仅有主键 FD，其余每个非平凡决定因素都是所列主键或候选键。movement_id 还需跨三个分支全局唯一，分支互斥。按唯一关联事实补回来源 NULL 和类型后 UNION ALL 可恢复统一流水，各分支反向投影可逆。
 
-### 3.3 order_item.unit_price 成交价快照（[L111](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L111)）
+这不是单靠投影就成立的纯 FD 分解：恢复依赖正确的跨表业务规则。如果历史数据违反时间、数量或来源约束，应报错修复，不能重建时静默改写。生成器已有消费/调出/签收/平账校验；范式数据核查另验证同单同饮品价格、消耗时间和调拨来源/时间。
 
-`unit_price` 是下单时门店售价的历史快照（门店售价主数据在 store_menu，[L70](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L70)）。
+## 6. 交付口径
 
-- 门店售价由 `(store_id, drink_id)` 决定，而 order_item 中只有 `drink_id`、没有 `store_id`，故不存在 `drink_id → unit_price` 之类的依赖，**不构成传递依赖或 BCNF 违反**。
-- 这是为「历史订单价格不可变」而做的有意冗余，属正确设计。
+本次完成完整模式、FD/候选键分析、闭包依据、范式判定、规范化分解与恢复证明。2026-12-03 已确认交付选择：**保留 17 张物理表，报告提交逻辑分解证明并明确物理冗余**，不执行拆表迁移。当前部署版本依靠生成列、CHECK、FK、唯一索引和地点事务锁维护约束。
 
-### 3.4 transfer 的 status / received_at 绑定（[L140-L142](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L140-L142)）
+英文报告可表述：
 
-CHECK 约束要求 `IN_TRANSIT ⇔ received_at IS NULL`。这是取值一致性约束，不是「一个属性值决定另一个属性值」的函数依赖，不影响 BCNF 判定。
+> The logical analysis identifies candidate keys and functional dependencies for all business relations, and gives BCNF decompositions for repeated order prices, optional transfer facts and movement subtypes. The deployed 17-table schema retains explicitly documented derived/index attributes and materialized audit facts. It is not claimed to be an unconditional BCNF implementation. A strict physical-schema interpretation of the normal-form requirement requires applying these decompositions.
 
-## 4. 结论汇总
-
-| # | 表 | 候选键 | 决定因素是否均为超键 | BCNF |
-| :-: | :-- | :-- | :-: | :-: |
-| 1 | customer | customer_id, phone | 是（[L8](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L8)、[L10](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L10)） | 满足 |
-| 2 | location | location_id | 是（[L14](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L14)） | 满足 |
-| 3 | store | store_id, location_id | 是（[L22](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L22)、[L23](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L23)） | 满足 |
-| 4 | category | category_id, name | 是（[L27](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L27)、[L28](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L28)） | 满足 |
-| 5 | drink | drink_id | 是（[L31](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L31)） | 满足 |
-| 6 | employee | employee_id, login_name | 是（[L38](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L38)、[L41](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L41)） | 满足 |
-| 7 | employee_category | (employee_id, category_id) | 是（[L49](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L49)） | 满足 |
-| 8 | ingredient | ingredient_id, name | 是（[L54](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L54)、[L55](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L55)） | 满足 |
-| 9 | recipe | (drink_id, ingredient_id) | 是（[L62](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L62)） | 满足 |
-| 10 | store_menu | (store_id, drink_id) | 是（[L72](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L72)） | 满足 |
-| 11 | inventory | inventory_id, (location_id, ingredient_id) | 是（[L79](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L79)、[L87](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L87)） | 满足 |
-| 12 | sales_order | order_id | 是（[L96](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L96)） | 满足 |
-| 13 | order_item | order_item_id | 是（[L106](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L106)） | 满足 |
-| 14 | replenishment_request | request_id, active_inventory_id | 见 §3.1（[L118](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L118)、[L126](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L126)） | 满足*（技术列口径） |
-| 15 | transfer | transfer_id | 是（[L131](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L131)） | 满足 |
-| 16 | transfer_item | transfer_item_id | 是（[L147](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L147)） | 满足 |
-| 17 | inventory_movement | movement_id, (order_item_id, inventory_id), (transfer_item_id, movement_type) | 见 §3.2（[L156](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L156)、[L163](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L163)、[L164](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L164)） | 满足* |
-
-\* 见 §3.1 / §3.2 的口径说明：排除纯技术性生成列与约束派生依赖后满足 BCNF。
-
-## 5. 结论与建议
-
-1. **整体结论**：17 张表在「键定义 + 业务语义」口径下**全部满足 BCNF**。
-2. 采用「代理键 + 自然键唯一约束」的写法（customer、store、category、employee、ingredient、inventory）覆盖了所有决定因素；关联表（employee_category、recipe、store_menu）使用全键设计，天然满足 BCNF。
-3. 门店售价下沉至 store_menu、成交价在 order_item 取快照，避免了跨店函数依赖与「价格会变」导致的更新异常。
-4. 建议在文档中显式声明 `active_inventory_id`（[L123-L126](file:///d:/桌面/database/Db_trail/milk_tea_management_system/sql/01_schema.sql#L123-L126)）为技术派生列、不计入规范化属性集，以消除 §3.1 的歧义。
+不应继续写“有主键就是 BCNF”“非唯一字段之间没有依赖”或“忽略技术列即证明整个物理表 BCNF”。上述交付选择不等于教师已确认接受物理冗余；若评分坚持所有物理表均为 3NF，需要另行执行本节给出的迁移方案。

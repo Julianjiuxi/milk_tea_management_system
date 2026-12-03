@@ -6,18 +6,19 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') json_fail('Method not allowed.
 $user=require_user();
 $view=$_GET['view']??'catalog';
 session_write_close();
-if (!in_array($view,['catalog','orders','transfers','statistics','movements'],true)) json_fail('Unknown data view.',404);
+if (!in_array($view,['catalog','directory','orders','transfers','statistics','movements'],true)) json_fail('Unknown data view.',404);
 if ($view==='orders' && $user['role']!=='customer') json_fail('Permission denied.',403);
 if (in_array($view,['transfers','statistics','movements'],true) && $user['role']!=='admin') json_fail('Permission denied.',403);
 // Multi-query views share a consistent InnoDB snapshot during concurrent writes.
 db()->beginTransaction();
 try {
-    if ($view==='catalog') $result=catalog_data($user['role']==='admin');
+    if ($view==='catalog') $result=catalog_data($user['role']==='admin',$_GET);
+    elseif ($view==='directory') $result=directory_data($user['role']==='admin',$_GET);
     elseif ($view==='orders') {
         $offset=filter_var($_GET['offset']??0,FILTER_VALIDATE_INT);
         if ($offset===false || $offset<0) throw new BusinessError('Invalid offset.');
-        $result=orders_data((int)$user['id'],$offset);
-    } elseif ($view==='transfers') $result=transfers_data();
+        $result=orders_data((int)$user['id'],$offset,null,$_GET);
+    } elseif ($view==='transfers') $result=transfers_data($_GET);
     elseif ($view==='statistics') {
         foreach (['start','end'] as $key) {
             if (isset($_GET[$key]) && !is_string($_GET[$key])) throw new BusinessError('Dates must be text in YYYY-MM-DD format.');
@@ -27,8 +28,7 @@ try {
         $result=statistics_data($start,$end);
     }
     else {
-        $id=positive_id($_GET['inventory_id']??'');
-        $result=['movements'=>rows('SELECT * FROM inventory_movement WHERE inventory_id=? ORDER BY movement_id DESC LIMIT 100',[$id]),'limit'=>100];
+        $result=movements_data($_GET);
     }
     db()->commit();
 } catch (Throwable $e) { if (db()->inTransaction()) db()->rollBack(); throw $e; }

@@ -99,6 +99,7 @@ CREATE TABLE sales_order (
   ordered_at DATETIME(3) NOT NULL,
   KEY ix_order_customer_time (customer_id, ordered_at),
   KEY ix_order_store_time (store_id, ordered_at),
+  KEY ix_order_time_store (ordered_at, store_id),
   CONSTRAINT fk_order_customer FOREIGN KEY (customer_id) REFERENCES customer(customer_id),
   CONSTRAINT fk_order_store FOREIGN KEY (store_id) REFERENCES store(store_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -109,6 +110,7 @@ CREATE TABLE order_item (
   maker_employee_id INT UNSIGNED NOT NULL,
   quantity INT UNSIGNED NOT NULL,
   unit_price DECIMAL(10,2) NOT NULL,
+  KEY ix_item_order_sales (order_id, drink_id, quantity, unit_price),
   CONSTRAINT ck_item_values CHECK (quantity > 0 AND unit_price > 0),
   CONSTRAINT fk_item_order FOREIGN KEY (order_id) REFERENCES sales_order(order_id),
   CONSTRAINT fk_item_drink FOREIGN KEY (drink_id) REFERENCES drink(drink_id),
@@ -124,6 +126,7 @@ CREATE TABLE replenishment_request (
   active_inventory_id INT UNSIGNED GENERATED ALWAYS AS
     (CASE WHEN status IN ('OPEN','PARTIAL') THEN inventory_id ELSE NULL END) STORED,
   UNIQUE KEY uq_one_active_request (active_inventory_id),
+  KEY ix_request_time (created_at),
   CONSTRAINT ck_request_quantity CHECK (requested_quantity > 0),
   CONSTRAINT fk_request_inventory FOREIGN KEY (inventory_id) REFERENCES inventory(inventory_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -136,6 +139,8 @@ CREATE TABLE transfer (
   status ENUM('IN_TRANSIT','RECEIVED') NOT NULL DEFAULT 'IN_TRANSIT',
   expected_arrival_at DATETIME(3) NULL,
   KEY ix_transfer_destination_status (destination_location_id, status),
+  KEY ix_transfer_dispatched (dispatched_at),
+  KEY ix_transfer_received (status, received_at),
   CONSTRAINT ck_transfer_locations CHECK (source_location_id <> destination_location_id),
   CONSTRAINT ck_transfer_receipt CHECK (
     (status = 'IN_TRANSIT' AND received_at IS NULL) OR
@@ -162,7 +167,8 @@ CREATE TABLE inventory_movement (
   occurred_at DATETIME(3) NOT NULL,
   UNIQUE KEY uq_consumption (order_item_id, inventory_id),
   UNIQUE KEY uq_transfer_effect (transfer_item_id, movement_type),
-  KEY ix_movement_inventory_time (inventory_id, occurred_at),
+  KEY ix_movement_inventory_time (inventory_id, occurred_at, quantity_delta),
+  KEY ix_movement_time_flow (occurred_at, inventory_id, movement_type, quantity_delta),
   CONSTRAINT ck_movement_cause CHECK (
     (movement_type IN ('OPENING','ADJUSTMENT') AND order_item_id IS NULL AND transfer_item_id IS NULL) OR
     (movement_type = 'CONSUMPTION' AND order_item_id IS NOT NULL AND transfer_item_id IS NULL AND quantity_delta < 0) OR

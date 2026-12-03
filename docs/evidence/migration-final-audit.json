@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-03",
+  "checks": {
+    "index-upgrade-milk_tea_ms.json": {
+      "backup_exists": true,
+      "backup_sha256_matches": true,
+      "business_data_unchanged": true
+    },
+    "index-upgrade-milk_tea_sim_20261203.json": {
+      "backup_exists": true,
+      "backup_sha256_matches": true,
+      "business_data_unchanged": true
+    },
+    "main_initial_and_retry_backups": {
+      "insert_statements_identical": true,
+      "statements": 17,
+      "sha256": "a397028abde82f3a1fbcabea69175e86af1f3599e8184bdd58a219dc221b4dca"
+    },
+    "final_preview": {
+      "milk_tea_ms": 0,
+      "milk_tea_sim_20261203": 0,
+      "milk_tea_sim_release_verify_20261203": 0
+    }
+  }
+}

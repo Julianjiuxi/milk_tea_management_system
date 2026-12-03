@@ -11,7 +11,11 @@ class BusinessError extends RuntimeException {
 function rows(string $sql, array $args = []): array {
     $pdo=db(); $start=microtime(true);
     try { $stmt=$pdo->prepare($sql); $stmt->execute($args); return $stmt->fetchAll(); }
-    finally { $GLOBALS['query_ms']=($GLOBALS['query_ms']??0)+(microtime(true)-$start)*1000; }
+    finally {
+        $elapsed=(microtime(true)-$start)*1000;
+        $GLOBALS['query_ms']=($GLOBALS['query_ms']??0)+$elapsed;
+        if (isset($GLOBALS['sql_trace'])) $GLOBALS['sql_trace'][]=['sql'=>$sql,'args'=>$args,'ms'=>$elapsed];
+    }
 }
 function row(string $sql, array $args = []): ?array { return rows($sql, $args)[0] ?? null; }
 function execute_sql(string $sql, array $args = []): void {
@@ -29,6 +33,7 @@ function text_value($value, int $max = 100, bool $required = true): string {
     return $value;
 }
 function positive_id($value): int {
+    if (!is_scalar($value)) throw new BusinessError('Invalid record ID.');
     if (!preg_match('/^[1-9][0-9]{0,9}$/D', (string)$value) || (float)$value > 4294967295) throw new BusinessError('Invalid record ID.');
     return (int)$value;
 }
@@ -45,15 +50,29 @@ function decimal_value(int $units, int $scale = 3): string {
     $sign = $units < 0 ? '-' : ''; $units = abs($units); $factor = 10 ** $scale;
     return $sign . intdiv($units, $factor) . '.' . str_pad((string)($units % $factor), $scale, '0', STR_PAD_LEFT);
 }
-function business_transaction(callable $work) {
-    $pdo = db(); $pdo->beginTransaction();
-    try {
-        // Coarse, deterministic location locking keeps all business mutations ordered.
-        // Suitable for this course version; finer locks require a consistent lock protocol.
-        rows('SELECT location_id FROM location ORDER BY location_id FOR UPDATE');
-        $result = $work();
-        $pdo->commit(); return $result;
-    } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+function business_transaction(callable $work, ?array $locationIds = null) {
+    // Location is the serialization boundary: a checkout locks one location, a
+    // dispatch locks two. Metadata edits and initialization deliberately lock all
+    // locations, before touching recipes/staff/stock. Never take a snapshot before
+    // these locking reads; a waiter must see the preceding transaction's commit.
+    $pdo = db();
+    if ($locationIds!==null) { $locationIds=array_values(array_unique(array_map('intval',$locationIds))); sort($locationIds,SORT_NUMERIC); }
+    for ($attempt=0;;$attempt++) {
+        $pdo->beginTransaction();
+        try {
+            if ($locationIds===null) rows('SELECT location_id FROM location ORDER BY location_id FOR UPDATE');
+            else foreach ($locationIds as $id) {
+                if (!row('SELECT location_id FROM location WHERE location_id=? FOR UPDATE',[$id])) throw new BusinessError('Location no longer exists.',[],404);
+            }
+            $result = $work(); $pdo->commit(); return $result;
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            // Only DB-only callbacks are allowed. Retry a rolled-back deadlock,
+            // never a business rejection or a connection/commit ambiguity.
+            if ($e instanceof PDOException && (int)($e->errorInfo[1]??0)===1213 && $attempt<2) { usleep(10000*($attempt+1)); continue; }
+            throw $e;
+        }
+    }
 }
 /** Optional trusted clock input for offline callers; HTTP actions never forward it. */
 function business_time(?string $override = null): string {
@@ -151,12 +170,13 @@ function save_center_inventory(array $body, ?string $time = null): array {
             ensure_request((int)$inv['inventory_id'], $time); $updated++;
         }
         return ['location_id'=>$locationId,'created'=>$created,'updated'=>$updated,'saved_at'=>$time];
-    });
+    },[$locationId]);
 }
 function place_order(int $customerId, array $body, ?string $time = null): array {
     $storeId = positive_id($body['store_id'] ?? '');
     $items = $body['items'] ?? null;
     if (!is_array($items) || count($items) < 1 || count($items) > 100) throw new BusinessError('An order requires 1–100 items.');
+    $locationId=(int)require_record('store','store_id',$storeId)['location_id'];
     return business_transaction(function() use ($customerId,$storeId,$items,$time) {
         require_record('customer','customer_id',$customerId);
         $store = require_record('store','store_id',$storeId);
@@ -203,7 +223,7 @@ function place_order(int $customerId, array $body, ?string $time = null): array 
             ensure_request((int)$inv['inventory_id'],$time);
         }
         return ['order_id'=>$orderId,'ordered_at'=>$time];
-    });
+    },[$locationId]);
 }
 function dispatch_transfer(array $body, ?string $time = null): array {
     $source = positive_id($body['source_location_id'] ?? '');
@@ -247,10 +267,11 @@ function dispatch_transfer(array $body, ?string $time = null): array {
         }
         foreach (array_keys($requestNeeds) as $requestId) execute_sql("UPDATE replenishment_request SET status='PARTIAL' WHERE request_id=?",[$requestId]);
         return ['transfer_id'=>$id];
-    });
+    },[$source,$destination]);
 }
 function receive_transfer(int $id, ?string $time = null): array {
-    return business_transaction(fn()=>receive_transfer_in_transaction($id, business_time($time)));
+    $transfer=require_record('transfer','transfer_id',$id);
+    return business_transaction(fn()=>receive_transfer_in_transaction($id, business_time($time)),[(int)$transfer['destination_location_id']]);
 }
 /** Caller owns the business transaction/location locks and supplies one event time. */
 function receive_transfer_in_transaction(int $id, string $time, bool $createRequests = true): array {
@@ -279,17 +300,20 @@ function receive_transfer_in_transaction(int $id, string $time, bool $createRequ
         return ['transfer_id'=>$id];
 }
 function cancel_request(int $id): array {
+    $request=require_record('replenishment_request','request_id',$id);
+    $inventory=require_record('inventory','inventory_id',(int)$request['inventory_id']);
     return business_transaction(function() use ($id) {
         $r=require_record('replenishment_request','request_id',$id);
         if (!in_array($r['status'],['OPEN','PARTIAL'],true)) throw new BusinessError('Request is not active.',[],409);
         if (request_totals($id)['transit']>0) throw new BusinessError('A request with goods in transit cannot be cancelled.',[],409);
         execute_sql("UPDATE replenishment_request SET status='CANCELLED' WHERE request_id=?",[$id]);
         return ['request_id'=>$id];
-    });
+    },[(int)$inventory['location_id']]);
 }
 function save_maintenance(array $body, int $actor): array {
     $kind=$body['kind']??'';
     if ($kind === 'center_inventory') return save_center_inventory($body);
+    $scope=$kind==='inventory' ? [positive_id($body['location_id']??'')] : null;
     return business_transaction(function() use ($body,$kind,$actor) {
         $id=isset($body['id']) && $body['id']!==null ? positive_id($body['id']) : null;
         if ($kind==='location') {
@@ -390,5 +414,5 @@ function save_maintenance(array $body, int $actor): array {
             ensure_request($id,$time);
         } else throw new BusinessError('Unknown maintenance operation.');
         return ['id'=>$id];
-    });
+    },$scope);
 }

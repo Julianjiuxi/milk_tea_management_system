@@ -1,0 +1,47 @@
+{
+  "captured_at": "2026-12-03T21:12:40+08:00",
+  "php": "8.2.12",
+  "database": "milk_tea_sim_perf_20261203_test",
+  "server": "10.4.32-MariaDB",
+  "variables": [
+    {
+      "Variable_name": "innodb_buffer_pool_size",
+      "Value": "16777216"
+    },
+    {
+      "Variable_name": "innodb_file_per_table",
+      "Value": "ON"
+    },
+    {
+      "Variable_name": "innodb_flush_log_at_trx_commit",
+      "Value": "1"
+    },
+    {
+      "Variable_name": "query_cache_size",
+      "Value": "1048576"
+    },
+    {
+      "Variable_name": "query_cache_type",
+      "Value": "OFF"
+    },
+    {
+      "Variable_name": "sql_mode",
+      "Value": "NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION"
+    },
+    {
+      "Variable_name": "time_zone",
+      "Value": "+08:00"
+    },
+    {
+      "Variable_name": "tx_isolation",
+      "Value": "REPEATABLE-READ"
+    }
+  ],
+  "hardware": {
+    "os": "Windows",
+    "processor": "Intel Core i7-11390H @ 3.40 GHz",
+    "cores": 4,
+    "logical_processors": 8,
+    "memory_gib_approx": 15.79
+  }
+}

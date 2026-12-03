@@ -32,6 +32,7 @@ async function initMaintenance() {
   if (!byId("maintenance-store")) return;
   let state=Catalog.snapshot(),store=Catalog.resolveStore(),drinkId=state.drinks[0]?.id||null,employeeId=null,dirty=false,sequence=0;
   let baseKind="location",baseRecord="",activeTab="catalog";
+  let drinkPage=1,employeePage=1,basePage=1,drinkGeneration=0,employeeGeneration=0,baseGeneration=0,fieldGeneration=0;
   const feedback=byId("maintenance-feedback"),drinkForm=byId("drink-editor"),employeeForm=byId("employee-editor");
   const baseTab=document.createElement("button");baseTab.className="stats-tab";baseTab.type="button";
   baseTab.dataset.maintTab="base";baseTab.textContent=say("Locations, stock & categories","地点、库存与分类");
@@ -43,6 +44,11 @@ async function initMaintenance() {
     ["location",say("Location / store / center","地点 / 门店 / 转运中心")],["ingredient",say("Ingredient","原料")],["category",say("Category","饮品分类")],["inventory",say("Inventory","库存")]
   ].map(([v,l])=>option(v,l)).join("")+'</select></div><div class="field"><label for="base-record">'+say("Record","记录")+'</label><select id="base-record"></select></div></aside><form id="base-editor" class="maintenance-editor"><div id="base-fields"></div><div class="maintenance-form-actions"><button class="btn btn-solid" type="submit">'+say("Save to database","保存到数据库")+'</button></div></form>';
   byId("maintenance-staff").after(base);
+  const baseSearch=document.createElement('input');baseSearch.type='search';baseSearch.placeholder=say('Search all records','搜索全部记录');baseSearch.setAttribute('aria-label',baseSearch.placeholder);byId('base-record').before(baseSearch);
+  const basePager=mountPager(byId('base-record'),page=>loadBase(page));
+  const drinkPager=mountPager(byId('maintenance-drinks'),page=>loadDrinks(page));
+  const employeeSearch=document.createElement('input');employeeSearch.type='search';employeeSearch.placeholder=say('Search staff','搜索员工');employeeSearch.setAttribute('aria-label',employeeSearch.placeholder);byId('maintenance-employees').before(employeeSearch);
+  const employeePager=mountPager(byId('maintenance-employees'),page=>loadEmployees(page));
   byId("new-employee").textContent=say("Add staff","新增员工");
   byId("employee-password-label").textContent=say("Password (required for a new employee; leave blank to keep)","密码（新员工必填，编辑时留空则保留）");
   byId("employee-role").innerHTML=option("staff",say("Staff","店员"))+option("admin",say("Administrator","管理员"));
@@ -55,7 +61,7 @@ async function initMaintenance() {
   window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue="";}});
   async function refreshData(done,result) {
     await Catalog.refresh();state=Catalog.snapshot();store=state.stores.find(s=>s.id===store?.id)||state.stores[0];
-    done?.(result);renderSelectors();renderDrinks();loadDrink();renderEmployees();loadEmployee();baseRecords();centers.render();
+    done?.(result);renderSelectors();await loadDrinks(drinkPage,true);await loadEmployees(employeePage,true);await loadBase(basePage,true);await centers.render();
   }
   async function save(form,body,done,message) {
     const button=form.querySelector('button[type="submit"]');
@@ -83,8 +89,7 @@ async function initMaintenance() {
     if (store) byId("maintenance-preview").href="admin-store-menu.html?store_id="+store.id;
   }
   function renderDrinks() {
-    const keyword=byId("maintenance-search").value.toLowerCase();
-    byId("maintenance-drinks").innerHTML=state.drinks.filter(d=>(d.name+" "+d.cat).toLowerCase().includes(keyword)).map(d=>{
+    byId("maintenance-drinks").innerHTML=state.drinks.map(d=>{
       const offer=state.menus[store?.id]?.[d.id];
       return '<button type="button" class="maintenance-record '+(d.id===drinkId?'selected':'')+'" data-id="'+d.id+'"><span class="maintenance-record-name">'+escapeHtml(d.name)+'</span><span class="maintenance-record-meta">'+escapeHtml(d.cat)+(offer?' · ¥'+money(offer.price):'')+'</span><span class="maintenance-record-status">'+t(!offer?"maintenance_not_offered":offer.isAvailable?"maintenance_on":"maintenance_off")+'</span></button>';
     }).join("")||emptyRow();
@@ -111,7 +116,11 @@ async function initMaintenance() {
     (state.recipes[drinkId]||[{}]).forEach(recipeRow);
     drinkForm.querySelector('button[type="submit"]').disabled=!store||!state.categories.length||!state.ingredients.length;
   }
-  byId("maintenance-search").oninput=renderDrinks;
+  async function loadDrinks(page=1,force=false){
+    if(!force&&!discard())return;dirty=false;const token=++drinkGeneration;drinkPager.busy(true);drinkForm.inert=true;
+    try{const data=await Catalog.load('drinks',{store_id:store?.id||'',q:byId('maintenance-search').value,page});if(!data||token!==drinkGeneration)return;state=Catalog.snapshot();drinkPage=data.pagination.page;if(!state.drinks.some(d=>d.id===drinkId))drinkId=state.drinks[0]?.id||null;renderDrinks();loadDrink();drinkForm.hidden=!store;drinkPager.update(data.pagination);}catch(error){if(token===drinkGeneration)drinkForm.hidden=true;throw error;}finally{if(token===drinkGeneration){drinkPager.busy(false);drinkForm.inert=false;}}
+  }
+  byId("maintenance-search").oninput=debounce(()=>loadDrinks(1));
   byId("new-drink").onclick=()=>{if(!discard())return;dirty=false;drinkId=null;loadDrink();renderDrinks();};
   byId("add-recipe-row").onclick=()=>{recipeRow();dirty=true;};
   byId("cancel-drink").onclick=()=>{if(discard()){dirty=false;loadDrink();}};
@@ -139,6 +148,11 @@ async function initMaintenance() {
     byId("employee-role").value=employee?.role||"staff";byId("employee-password").value="";byId("employee-password").required=!employee;
     byId("employee-categories").innerHTML=state.categories.map(c=>'<label class="maintenance-check"><input type="checkbox" value="'+c.id+'" '+(employee?.categoryIds.includes(c.id)?'checked':'')+'><span>'+escapeHtml(c.name)+'</span></label>').join("")||emptyRow();
   }
+  async function loadEmployees(page=1,force=false){
+    if(!force&&!discard())return;dirty=false;const token=++employeeGeneration;employeePager.busy(true);employeeForm.inert=true;
+    try{const data=await Catalog.load('employees',{store_id:store?.id||'',q:employeeSearch.value,page});if(!data||token!==employeeGeneration)return;state=Catalog.snapshot();employeePage=data.pagination.page;if(!state.employees.some(e=>e.id===employeeId))employeeId=null;renderEmployees();loadEmployee();employeeForm.hidden=!store;employeePager.update(data.pagination);}catch(error){if(token===employeeGeneration)employeeForm.hidden=true;throw error;}finally{if(token===employeeGeneration){employeePager.busy(false);employeeForm.inert=false;}}
+  }
+  employeeSearch.oninput=debounce(()=>loadEmployees(1));
   byId("new-employee").onclick=()=>{if(!discard())return;dirty=false;employeeId=null;renderEmployees();loadEmployee();};
   byId("cancel-employee").onclick=()=>{if(discard()){dirty=false;loadEmployee();}};
   employeeForm.onsubmit=e=>{
@@ -148,19 +162,29 @@ async function initMaintenance() {
       category_ids:[...byId("employee-categories").querySelectorAll("input:checked")].map(i=>Number(i.value)),
     },r=>{employeeId=Number(r.id);});
   };
-  byId("maintenance-store").onchange=()=>{
+  byId("maintenance-store").onchange=async()=>{
     if (!discard()){byId("maintenance-store").value=store?.id||"";return;}
     store=state.stores.find(s=>s.id===Number(byId("maintenance-store").value));dirty=false;employeeId=null;
     const params=new URLSearchParams(location.search);params.set("store_id",store.id);history.replaceState(null,"","?"+params);
-    renderSelectors();renderDrinks();loadDrink();renderEmployees();loadEmployee();
+    renderSelectors();try{await loadDrinks(1,true);await loadEmployees(1,true);}catch(error){showError(error);}
   };
+  async function loadBase(page=1,force=false){
+    if(!force&&!discard())return;dirty=false;const token=++baseGeneration;basePager.busy(true);byId('base-editor').inert=true;
+    const kind=byId('base-kind').value,key={location:'locations',ingredient:'ingredients',category:'categories',inventory:'inventory'}[kind];
+    try{const data=await DataAPI.get('directory',{kind:key,q:baseSearch.value,page});if(token!==baseGeneration||kind!==byId('base-kind').value)return;basePage=data.pagination.page;
+      // Keep reference dictionaries intact; the record picker alone uses this page.
+      base._records=data.records;base._kind=kind;baseRecords();basePager.update(data.pagination);
+    }catch(error){if(token===baseGeneration){byId('base-fields').innerHTML='';byId('base-editor').querySelector('button[type="submit"]').disabled=true;}throw error;}finally{if(token===baseGeneration){basePager.busy(false);byId('base-editor').inert=false;}}
+  }
+  baseSearch.oninput=debounce(()=>loadBase(1));
   function baseRecords() {
     const kind=byId("base-kind").value,select=byId("base-record"),old=select.value;
     let records=[];
-    if (kind==="location") records=state.locations.map(l=>[l.location_id,l.name+" · "+l.location_type]);
-    if (kind==="ingredient") records=state.ingredients.map(i=>[i.id,i.name+" ("+i.unit+")"]);
-    if (kind==="category") records=state.categories.map(c=>[c.id,c.name]);
-    if (kind==="inventory") records=state.inventory.map(v=>[v.inventory_id,(state.locations.find(l=>Number(l.location_id)===Number(v.location_id))?.name||"")+" · "+v.name]);
+    const source=base._kind===kind?base._records||[]:[];
+    if (kind==="location") records=source.map(l=>[l.location_id,l.name+" · "+l.location_type]);
+    if (kind==="ingredient") records=source.map(i=>[i.id,i.name+" ("+i.unit+")"]);
+    if (kind==="category") records=source.map(c=>[c.id,c.name]);
+    if (kind==="inventory") records=source.map(v=>[v.inventory_id,(state.locations.find(l=>Number(l.location_id)===Number(v.location_id))?.name||"")+" · "+v.name]);
     select.innerHTML=option("",say("New record","新增记录"))+records.map(([id,name])=>option(id,name)).join("");
     if (records.some(([id])=>String(id)===old)) select.value=old;
     baseFields();
@@ -172,6 +196,8 @@ async function initMaintenance() {
     return '<div class="field"><label for="base-'+name+'">'+label+'</label><select id="base-'+name+'" name="'+name+'">'+options.map(([id,name])=>'<option value="'+escapeHtml(id)+'" '+(String(value)===String(id)?'selected':'')+'>'+escapeHtml(name)+'</option>').join("")+'</select></div>';
   }
   function baseFields() {
+    const fieldToken=++fieldGeneration;
+    byId('base-editor').querySelector('button[type="submit"]').disabled=false;
     const kind=byId("base-kind").value,id=byId("base-record").value;
     baseKind=kind;baseRecord=id;
     let html="";
@@ -187,7 +213,7 @@ async function initMaintenance() {
       html=field("name",say("Name","名称"),r.name,"text",'required maxlength="100"');
       if (kind==="ingredient") html+=field("unit",say("Unit (e.g. g, ml, kg, L)","计量单位（如 g、ml、kg、L）"),r.unit,"text",'required maxlength="16"');
     } else {
-      const r=state.inventory.find(r=>String(r.inventory_id)===id)||{};
+      const r=(base._records||[]).find(r=>String(r.inventory_id)===id)||{};
       html=selectField("location_id",say("Location","地点"),state.locations.map(l=>[l.location_id,l.name]),r.location_id||store?.locationId)+
         selectField("ingredient_id",say("Ingredient","原料"),state.ingredients.map(i=>[i.id,i.name+" ("+i.unit+")"]),r.ingredient_id)+
         '<p class="maintenance-hint">'+say("Existing stock is adjusted by a signed delta; opening balances are only for new inventory.","已有库存填写增减量，正数增加、负数减少；期初库存只用于新建库存。")+'</p>'+
@@ -199,8 +225,14 @@ async function initMaintenance() {
     }
     byId("base-fields").innerHTML=html;
     if (kind==="inventory") {
-      const syncPair=()=>{
-        const r=state.inventory.find(v=>String(v.location_id)===byId("base-location_id").value&&String(v.ingredient_id)===byId("base-ingredient_id").value);
+      let pairSequence=0;
+      const syncPair=async()=>{
+        const token=++pairSequence,button=byId('base-editor').querySelector('button[type="submit"]');button.disabled=true;
+        try{
+        const data=await DataAPI.get('directory',{kind:'inventory',location_id:byId('base-location_id').value,ingredient_id:byId('base-ingredient_id').value});
+        if(token!==pairSequence||fieldToken!==fieldGeneration||byId('base-kind').value!=='inventory')return;
+        const r=data.records[0];
+        if(r&&!byId('base-record').querySelector('option[value="'+r.inventory_id+'"]'))byId('base-record').insertAdjacentHTML('beforeend',option(r.inventory_id,r.name));
         byId("base-record").value=r?.inventory_id||"";
         baseRecord=byId("base-record").value;
         byId("base-on_hand").value=r?.on_hand??"0";byId("base-on_hand").readOnly=!!r;
@@ -210,12 +242,14 @@ async function initMaintenance() {
         const capacity=byId("base-capacity");capacity.required=!isCenter;capacity.disabled=isCenter;
         capacity.type=isCenter?"text":"number";
         if(isCenter)capacity.value=say("Unlimited","无上限");
+        button.disabled=false;
+        }catch(error){showError(error);}
       };
       byId("base-location_id").onchange=byId("base-ingredient_id").onchange=syncPair;
-      syncPair();
+      if(state.locations.length&&state.ingredients.length)syncPair();
     }
   }
-  byId("base-kind").onchange=()=>{if(!discard()){byId("base-kind").value=baseKind;return;}dirty=false;byId("base-record").value="";baseRecords();};
+  byId("base-kind").onchange=()=>{if(!discard()){byId("base-kind").value=baseKind;return;}dirty=false;byId("base-record").value="";baseSearch.value='';baseKind=byId('base-kind').value;loadBase(1,true).catch(showError);};
   byId("base-record").onchange=()=>{if(!discard()){byId("base-record").value=baseRecord;return;}dirty=false;baseFields();};
   byId("base-editor").onsubmit=e=>{
     e.preventDefault();
@@ -238,7 +272,7 @@ async function initMaintenance() {
   document.querySelectorAll("[data-maint-tab]").forEach(b=>b.onclick=()=>{
     if(!discard())return;dirty=false;renderSelectors();loadDrink();loadEmployee();baseFields();centers.render();tab(b.dataset.maintTab);
   });
-  renderSelectors();renderDrinks();loadDrink();renderEmployees();loadEmployee();baseRecords();centers.render();
+  renderSelectors();await loadDrinks(1,true);await loadEmployees(1,true);await loadBase(1,true);await centers.render();
   const requested=new URLSearchParams(location.search).get("tab");
   tab(requested==="centers"?"centers":requested==="base"||!store||!state.ingredients.length||!state.categories.length?"base":"catalog");
   if(new URLSearchParams(location.search).get("new_center")==="1")byId("base-location_type").value="CENTER";

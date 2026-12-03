@@ -1,0 +1,20 @@
+{
+    "database": "milk_tea_sim_perf_20261203_test",
+    "checks": {
+        "all drink pages have no gaps or duplicate IDs": true,
+        "10k customer directory clamps last page and remains bounded": true,
+        "customer directory does not expose password hashes": true,
+        "directory search reaches records beyond the first page": true,
+        "old requests and transfers remain reachable beyond 200 rows": true,
+        "history count applies the same full date/status filter as the page": true,
+        "full stock ledger includes its oldest opening entry": true,
+        "customer order count respects complete historical filters": true,
+        "order ownership 19989": true,
+        "order ownership 9998": true,
+        "invalid/unauthorized filter rejected 0": true,
+        "invalid/unauthorized filter rejected 1": true,
+        "invalid/unauthorized filter rejected 2": true,
+        "invalid/unauthorized filter rejected 3": true,
+        "invalid/unauthorized filter rejected 4": true
+    }
+}

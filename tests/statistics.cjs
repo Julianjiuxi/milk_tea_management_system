@@ -90,6 +90,9 @@ function payload(start='2026-01-01',end='2026-01-03') {
   const retry = elements['stats-range-form'].onsubmit({preventDefault(){}});
   requests[4].resolve(payload());await retry;
   assert.ok(!elements['stats-status'].classes.has('is-error'));
+  const emptyRefresh=elements['stats-range-form'].onsubmit({preventDefault(){}});
+  requests[5].resolve({...payload(),drinks:[],sales:[]});await emptyRefresh;
+  assert.equal(elements['sales-target'].value,'2','an empty range must preserve the selected drink label');
   elements['sales-dim'].value='store';elements['sales-dim'].onchange();
   elements['sales-target'].value='2';elements['sales-target'].onchange();
   elements['sales-dim'].value='drink';elements['sales-dim'].onchange();
