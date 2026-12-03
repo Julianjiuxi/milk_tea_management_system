@@ -11,7 +11,7 @@ require_once __DIR__ . '/../lib/bootstrap.php';
 
 app_session_start();
 
-$user = $_SESSION['user'] ?? null;
+$user = require_user();
 
 if (!is_array($user) || empty($user['role'])) {
     json_fail('Not authenticated.', 401);

@@ -1,0 +1,4 @@
+Options -Indexes
+RewriteEngine On
+RewriteRule ^$ frontend/index.html [R=302,L]
+RewriteRule ^(?!frontend/|backend/api/). - [F,L]

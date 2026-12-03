@@ -35,7 +35,7 @@ if ($phone === '' || $password === '') {
 
 // 预处理语句查询，杜绝 SQL 注入
 $stmt = db()->prepare(
-    'SELECT customer_id, phone, full_name, password_hash
+    'SELECT customer_id, phone, name, password_hash
        FROM customer
       WHERE phone = :phone
       LIMIT 1'
@@ -54,7 +54,7 @@ $_SESSION['user'] = [
     'id'    => (int)$user['customer_id'],
     'type'  => 'customer',
     'role'  => 'customer',
-    'name'  => (string)$user['full_name'],
+    'name'  => (string)$user['name'],
     'login' => (string)$user['phone'],
 ];
 

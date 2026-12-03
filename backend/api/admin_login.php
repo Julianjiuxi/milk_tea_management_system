@@ -34,7 +34,7 @@ if ($loginName === '' || $password === '') {
 
 // 预处理语句查询，杜绝 SQL 注入
 $stmt = db()->prepare(
-    'SELECT employee_id, login_name, full_name, role, password_hash
+    'SELECT employee_id, login_name, name, role, password_hash
        FROM employee
       WHERE login_name = :login_name
       LIMIT 1'
@@ -57,7 +57,7 @@ $_SESSION['user'] = [
     'id'    => (int)$user['employee_id'],
     'type'  => 'employee',
     'role'  => (string)$user['role'],
-    'name'  => (string)$user['full_name'],
+    'name'  => (string)$user['name'],
     'login' => (string)$user['login_name'],
 ];
 

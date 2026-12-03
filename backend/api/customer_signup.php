@@ -34,14 +34,14 @@ $phone   = preg_replace('/[\s()\-]/', '', (string)($body['phone'] ?? ''));
 $password = (string)($body['password'] ?? '');
 $confirm  = (string)($body['password_confirmation'] ?? '');
 
-if ($name === '') {
-    json_fail('Name is required.');
+if ($name === '' || mb_strlen($name) > 100) {
+    json_fail('Name must contain 1–100 characters.');
 }
 if (!preg_match('/^\+?\d{7,15}$/', $phone)) {
     json_fail('Please enter a valid phone number.');
 }
-if (strlen($password) < 6) {
-    json_fail('Password must be at least 6 characters.');
+if (strlen($password) < 6 || strlen($password) > 72) {
+    json_fail('Password must contain 6–72 bytes.');
 }
 if ($password !== $confirm) {
     json_fail('The two passwords do not match.');
@@ -56,14 +56,14 @@ if ($exists->fetch()) {
 
 // 参数化 INSERT：SQL 文本固定，值以参数绑定，杜绝注入
 $stmt = db()->prepare(
-    'INSERT INTO customer (phone, full_name, password_hash)
-     VALUES (:phone, :full_name, :password_hash)'
+    'INSERT INTO customer (phone, name, password_hash)
+     VALUES (:phone, :name, :password_hash)'
 );
 
 try {
     $stmt->execute([
         ':phone'         => $phone,
-        ':full_name'     => $name,
+        ':name'     => $name,
         ':password_hash' => password_hash($password, PASSWORD_DEFAULT),
     ]);
 } catch (PDOException $e) {
@@ -78,7 +78,7 @@ json_ok([
     'customer' => [
         'customer_id' => (int)db()->lastInsertId(),
         'phone'       => $phone,
-        'full_name'   => $name,
+        'name'   => $name,
     ],
     'redirect' => 'login.html',
 ]);
