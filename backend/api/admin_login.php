@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * 管理员登录接口  POST /backend/api/admin_login.php
  * 入参：{ "login_name": "...", "password": "..." }（JSON 或表单）
- * 成功：{ ok:true, employee:{...}, redirect:"admin.html" }
+ * 成功：{ ok:true, user:{...}, redirect:"admin.html" }
  * 失败：{ ok:false, error:"..." }
  */
 
@@ -53,16 +53,15 @@ if ($user['role'] !== 'admin') {
 
 // 登录成功：重置 session id，防止会话固定攻击
 session_regenerate_id(true);
-$_SESSION['employee_id'] = (int)$user['employee_id'];
-$_SESSION['login_name']  = (string)$user['login_name'];
-$_SESSION['role']        = (string)$user['role'];
+$_SESSION['user'] = [
+    'id'    => (int)$user['employee_id'],
+    'type'  => 'employee',
+    'role'  => (string)$user['role'],
+    'name'  => (string)$user['full_name'],
+    'login' => (string)$user['login_name'],
+];
 
 json_ok([
-    'employee' => [
-        'employee_id' => (int)$user['employee_id'],
-        'login_name'  => $user['login_name'],
-        'full_name'   => $user['full_name'],
-        'role'        => $user['role'],
-    ],
+    'user'     => $_SESSION['user'],
     'redirect' => 'admin.html',
 ]);

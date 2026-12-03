@@ -242,6 +242,8 @@ const I18N = {
     admin_login_failed: "员工登录名或密码错误。",
     admin_login_network_error: "无法连接服务器，请稍后重试。",
     admin_login_server_error: "服务器错误，请确认数据库服务已启动。",
+    auth_network_error: "无法连接服务器，请稍后重试。",
+    auth_server_error: "服务器错误，请确认数据库服务已启动。",
 
     // 个人主页 / 管理主页
     welcome_back: "欢迎回来。",
@@ -477,29 +479,110 @@ function mountLangToggle() {
 // 认证页：字段校验与静态跳转；身份验证及 password_hash 由后端负责
 // ==================================================================
 function initAuth() {
-  ["login-form", "signup-form"].forEach(id => {
-    const form = document.getElementById(id);
-    if (!form) return;
-    form.addEventListener("input", () => {
-      form.querySelectorAll("input").forEach(input => input.setCustomValidity(""));
-    });
-    form.addEventListener("submit", e => {
-      e.preventDefault();
-      const phone = form.elements.phone;
-      phone.value = phone.value.trim().replace(/[\s()-]/g, "");
-      phone.setCustomValidity(/^\+?\d{7,15}$/.test(phone.value) ? "" : t("invalid_phone"));
-      if (id === "signup-form") {
-        const name = form.elements.namedItem("name");
-        name.value = name.value.trim();
-        name.setCustomValidity(name.value ? "" : t("required_name"));
-        form.elements.password_confirmation.setCustomValidity(
-          form.elements.password.value === form.elements.password_confirmation.value ? "" : t("password_mismatch"));
+  initCustomerLogin();
+  initCustomerSignup();
+}
+
+// 手机号归一化：去空格 / 括号 / 连字符（与后端 customer_*.php 规则一致）
+function normalizePhoneValue(value) {
+  return String(value).trim().replace(/[\s()\-]/g, "");
+}
+function isValidPhoneValue(phone) {
+  return /^\+?\d{7,15}$/.test(phone);
+}
+
+// 顾客登录：提交到 PHP 后端校验（session 由服务端维护）
+function initCustomerLogin() {
+  const form = document.getElementById("login-form");
+  if (!form) return;
+  const errorBox = document.getElementById("login-error");
+  const submitBtn = form.querySelector('button[type="submit"]');
+
+  form.addEventListener("input", () => {
+    form.querySelectorAll("input").forEach(input => input.setCustomValidity(""));
+    hideFormError(errorBox);
+  });
+
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const phoneInput = form.elements.phone;
+    phoneInput.value = normalizePhoneValue(phoneInput.value);
+    phoneInput.setCustomValidity(isValidPhoneValue(phoneInput.value) ? "" : t("invalid_phone"));
+    if (!form.reportValidity()) return;
+
+    hideFormError(errorBox);
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const res = await fetch("../backend/api/customer_login.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ phone: phoneInput.value, password: form.elements.password.value }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        window.location.href = data.redirect || "profile.html";
+        return;
       }
-      if (!form.reportValidity()) return;
-      // PHP will receive {phone, password} or {name, phone, password} and hash
-      // passwords on the server. Never log or save passwords in this static demo.
-      window.location.href = id === "signup-form" ? "login.html" : "profile.html";
-    });
+      showFormError(errorBox, typeof data.error === "string" ? data.error : t("auth_server_error"));
+    } catch (_err) {
+      showFormError(errorBox, t("auth_network_error"));
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  });
+}
+
+// 顾客注册：提交到 PHP 后端，由后端参数化 INSERT 写入 customer 表
+function initCustomerSignup() {
+  const form = document.getElementById("signup-form");
+  if (!form) return;
+  const errorBox = document.getElementById("signup-error");
+  const submitBtn = form.querySelector('button[type="submit"]');
+
+  form.addEventListener("input", () => {
+    form.querySelectorAll("input").forEach(input => input.setCustomValidity(""));
+    hideFormError(errorBox);
+  });
+
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const name = form.elements.name;
+    const phoneInput = form.elements.phone;
+    const confirm = form.elements.password_confirmation;
+    name.value = name.value.trim();
+    name.setCustomValidity(name.value ? "" : t("required_name"));
+    phoneInput.value = normalizePhoneValue(phoneInput.value);
+    phoneInput.setCustomValidity(isValidPhoneValue(phoneInput.value) ? "" : t("invalid_phone"));
+    confirm.setCustomValidity(
+      form.elements.password.value === confirm.value ? "" : t("password_mismatch"));
+    if (!form.reportValidity()) return;
+
+    hideFormError(errorBox);
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const res = await fetch("../backend/api/customer_signup.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          name: name.value,
+          phone: phoneInput.value,
+          password: form.elements.password.value,
+          password_confirmation: confirm.value,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        window.location.href = data.redirect || "login.html";
+        return;
+      }
+      showFormError(errorBox, typeof data.error === "string" ? data.error : t("auth_server_error"));
+    } catch (_err) {
+      showFormError(errorBox, t("auth_network_error"));
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
   });
 }
 
@@ -877,8 +960,7 @@ function initAdminLogin() {
     loginName.setCustomValidity(loginName.value ? "" : t("required_login"));
     if (!form.reportValidity()) return;
 
-    if (errorBox) { errorBox.hidden = true; errorBox.textContent = ""; }
-    const submitBtn = form.querySelector('button[type="submit"]');
+    hideFormError(errorBox);    const submitBtn = form.querySelector('button[type="submit"]');
     if (submitBtn) submitBtn.disabled = true;
 
     try {
@@ -897,28 +979,41 @@ function initAdminLogin() {
         return;
       }
       if (typeof data.error === "string") {
-        showAdminLoginError(errorBox, data.error);                     // 后端明确拒绝（如密码错误）
+        showFormError(errorBox, data.error);                     // 后端明确拒绝（如密码错误）
       } else {
-        showAdminLoginError(errorBox, t("admin_login_server_error"));  // 非预期响应，多为服务器/数据库故障
+        showFormError(errorBox, t("admin_login_server_error"));  // 非预期响应，多为服务器/数据库故障
       }
     } catch (_err) {
-      showAdminLoginError(errorBox, t("admin_login_network_error"));
+      showFormError(errorBox, t("admin_login_network_error"));
     } finally {
       if (submitBtn) submitBtn.disabled = false;
     }
   });
 }
 
-function showAdminLoginError(box, message) {
+function showFormError(box, message) {
   if (!box) return;
   box.textContent = message;
   box.hidden = false;
 }
 
+function hideFormError(box) {
+  if (!box) return;
+  box.hidden = true;
+  box.textContent = "";
+}
+
 // ==================================================================
-// 管理页登录守卫：受保护页面先校验会话，未登录则跳回登录页
+// 登录守卫：受保护页面先校验会话，未登录/角色不符则跳回对应登录页
+// 页面用 <body data-require-role="admin|customer"> 声明所需角色
 // ==================================================================
-async function guardAdminPages() {
+const GUARD_LOGIN_PAGE = {
+  admin: "admin-login.html",
+  staff: "admin-login.html",
+  customer: "login.html",
+};
+
+async function guardPages() {
   const requiredRole = document.body.dataset.requireRole;
   if (!requiredRole) return;                    // 非受保护页面，直接放行
 
@@ -930,13 +1025,13 @@ async function guardAdminPages() {
       credentials: "same-origin",
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.ok || !data.employee || data.employee.role !== requiredRole) {
+    if (!res.ok || !data.ok || !data.user || data.user.role !== requiredRole) {
       throw new Error("unauthorized");
     }
     document.documentElement.style.visibility = "";  // 通过：恢复显示
   } catch (_err) {
     // 未登录或角色不符：用 replace 跳转，避免“后退”又回到受保护页
-    window.location.replace("admin-login.html");
+    window.location.replace(GUARD_LOGIN_PAGE[requiredRole] || "login.html");
   }
 }
 
@@ -1897,7 +1992,7 @@ function initAdminStats() {
 // 页面加载后按当前页面分派初始化
 // ==================================================================
 document.addEventListener("DOMContentLoaded", () => {
-  guardAdminPages();
+  guardPages();
   applyI18n();
   mountLangToggle();
   initAuth();
