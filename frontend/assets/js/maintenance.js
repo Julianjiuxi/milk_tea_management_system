@@ -1,6 +1,6 @@
 Object.assign(I18N.en, {
   maintenance_title: "Business Maintenance",
-  maintenance_intro: "Keep each store's menu and team ready for the next order.",
+  maintenance_intro: "Manage store menus, staff and transfer center inventory.",
   maintenance_view: "View store", maintenance_local: "Changes are saved to the database.",
   maintenance_catalog: "Menu & Recipes", maintenance_staff: "Staff & Categories",
   maintenance_drinks: "Drinks", maintenance_add_drink: "Add drink", maintenance_search: "Search drinks",
@@ -31,7 +31,7 @@ Object.assign(I18N.en, {
 async function initMaintenance() {
   if (!byId("maintenance-store")) return;
   let state=Catalog.snapshot(),store=Catalog.resolveStore(),drinkId=state.drinks[0]?.id||null,employeeId=null,dirty=false,sequence=0;
-  let baseKind="location",baseRecord="";
+  let baseKind="location",baseRecord="",activeTab="catalog";
   const feedback=byId("maintenance-feedback"),drinkForm=byId("drink-editor"),employeeForm=byId("employee-editor");
   const baseTab=document.createElement("button");baseTab.className="stats-tab";baseTab.type="button";
   baseTab.dataset.maintTab="base";baseTab.textContent=say("Locations, stock & categories","地点、库存与分类");
@@ -48,9 +48,16 @@ async function initMaintenance() {
   byId("employee-role").innerHTML=option("staff",say("Staff","店员"))+option("admin",say("Administrator","管理员"));
   const note=(message,error=false)=>{feedback.textContent=message;feedback.classList.toggle("is-error",error);feedback.hidden=false;};
   const discard=()=>!dirty||confirm(t("maintenance_unsaved"));
-  document.querySelectorAll("#drink-editor,#employee-editor,#base-editor").forEach(f=>f.addEventListener("input",()=>{dirty=true;feedback.hidden=true;}));
+  const centers=mountCenterInventory({getState:()=>state,save,discard,resetDirty:()=>{dirty=false;},refresh:async()=>{
+    try {await refreshData();note(say("Inventory refreshed.","库存已刷新。"));} catch(error){note(error.message,true);}
+  }});
+  document.querySelectorAll("#drink-editor,#employee-editor,#base-editor,#center-editor").forEach(f=>f.addEventListener("input",()=>{dirty=true;feedback.hidden=true;}));
   window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue="";}});
-  async function save(form,body,done) {
+  async function refreshData(done,result) {
+    await Catalog.refresh();state=Catalog.snapshot();store=state.stores.find(s=>s.id===store?.id)||state.stores[0];
+    done?.(result);renderSelectors();renderDrinks();loadDrink();renderEmployees();loadEmployee();baseRecords();centers.render();
+  }
+  async function save(form,body,done,message) {
     const button=form.querySelector('button[type="submit"]');
     if (button.disabled) return;button.disabled=true;
     try {
@@ -58,9 +65,8 @@ async function initMaintenance() {
       // The write has committed; distinguish a failed subsequent refresh from a failed save.
       dirty=false;
       try {
-        await Catalog.refresh();state=Catalog.snapshot();store=state.stores.find(s=>s.id===store?.id)||state.stores[0];
-        done?.(result);renderSelectors();renderDrinks();loadDrink();renderEmployees();loadEmployee();baseRecords();
-        note(t("maintenance_saved"));
+        await refreshData(done,result);
+        note(message?message(result):say("Saved to the database.","已保存到数据库。"));
       } catch(error) {note(say("Saved, but refresh failed. Reload to see the saved data. ","已保存，但刷新失败，请重新加载页面。")+error.message,true);}
     } catch(error) {note(error.message,true);}
     finally {button.disabled=false;}
@@ -72,7 +78,8 @@ async function initMaintenance() {
     drinkForm.hidden=employeeForm.hidden=!store;
     byId("new-drink").disabled=!store||!state.categories.length||!state.ingredients.length;
     byId("new-employee").disabled=!store;
-    byId("maintenance-preview").hidden=!store;
+    byId("maintenance-preview").hidden=!store||activeTab==="base"||activeTab==="centers";
+    byId("maintenance-store-toolbar").hidden=activeTab==="base"||activeTab==="centers";
     if (store) byId("maintenance-preview").href="admin-store-menu.html?store_id="+store.id;
   }
   function renderDrinks() {
@@ -144,7 +151,7 @@ async function initMaintenance() {
   byId("maintenance-store").onchange=()=>{
     if (!discard()){byId("maintenance-store").value=store?.id||"";return;}
     store=state.stores.find(s=>s.id===Number(byId("maintenance-store").value));dirty=false;employeeId=null;
-    history.replaceState(null,"","?store_id="+store.id);
+    const params=new URLSearchParams(location.search);params.set("store_id",store.id);history.replaceState(null,"","?"+params);
     renderSelectors();renderDrinks();loadDrink();renderEmployees();loadEmployee();
   };
   function baseRecords() {
@@ -199,9 +206,13 @@ async function initMaintenance() {
         byId("base-on_hand").value=r?.on_hand??"0";byId("base-on_hand").readOnly=!!r;
         byId("base-adjustment").value="0";byId("base-adjustment").readOnly=!r;
         ["capacity","reorder_point","reserve_level"].forEach(k=>byId("base-"+k).value=r?.[k]??(k==="capacity"?"":"0"));
+        const isCenter=state.locations.find(l=>String(l.location_id)===byId("base-location_id").value)?.location_type==="CENTER";
+        const capacity=byId("base-capacity");capacity.required=!isCenter;capacity.disabled=isCenter;
+        capacity.type=isCenter?"text":"number";
+        if(isCenter)capacity.value=say("Unlimited","无上限");
       };
       byId("base-location_id").onchange=byId("base-ingredient_id").onchange=syncPair;
-      if (!id) syncPair();
+      syncPair();
     }
   }
   byId("base-kind").onchange=()=>{if(!discard()){byId("base-kind").value=baseKind;return;}dirty=false;byId("base-record").value="";baseRecords();};
@@ -211,23 +222,29 @@ async function initMaintenance() {
     const body=Object.fromEntries(new FormData(e.currentTarget));body.kind=byId("base-kind").value;
     body.id=byId("base-record").value?Number(byId("base-record").value):null;
     if (body.kind==="location"){body.grid_x=Number(body.grid_x);body.grid_y=Number(body.grid_y);}
-    save(e.currentTarget,body);
+    save(e.currentTarget,body,r=>{if(body.kind==="location"&&body.location_type==="CENTER"&&!body.id){centers.select(r.id);tab("centers");}});
   };
   function tab(name) {
+    activeTab=name;renderSelectors();
+    const params=new URLSearchParams(location.search);params.set("tab",name);
+    if(name!=="base")params.delete("new_center");
+    if(name==="centers"&&centers.selectedId())params.set("center_id",centers.selectedId());
+    history.replaceState(null,"","?"+params);
     document.querySelectorAll("[data-maint-tab]").forEach(b=>{
       const active=b.dataset.maintTab===name;b.classList.toggle("active",active);b.setAttribute("aria-selected",String(active));
       byId("maintenance-"+b.dataset.maintTab).hidden=!active;
     });
   }
   document.querySelectorAll("[data-maint-tab]").forEach(b=>b.onclick=()=>{
-    if(!discard())return;dirty=false;renderSelectors();loadDrink();loadEmployee();baseFields();tab(b.dataset.maintTab);
+    if(!discard())return;dirty=false;renderSelectors();loadDrink();loadEmployee();baseFields();centers.render();tab(b.dataset.maintTab);
   });
-  renderSelectors();renderDrinks();loadDrink();renderEmployees();loadEmployee();baseRecords();
+  renderSelectors();renderDrinks();loadDrink();renderEmployees();loadEmployee();baseRecords();centers.render();
   const requested=new URLSearchParams(location.search).get("tab");
-  tab(requested==="base"||!store||!state.ingredients.length||!state.categories.length?"base":"catalog");
+  tab(requested==="centers"?"centers":requested==="base"||!store||!state.ingredients.length||!state.categories.length?"base":"catalog");
+  if(new URLSearchParams(location.search).get("new_center")==="1")byId("base-location_type").value="CENTER";
 }
 Object.assign(I18N.zh, {
-  maintenance_title: "业务资料维护", maintenance_intro: "管理各店菜单、饮品配方与员工负责的分类。",
+  maintenance_title: "业务资料维护", maintenance_intro: "管理门店菜单、员工分类与转运中心原料库存。",
   maintenance_view: "查看门店", maintenance_local: "修改将保存到数据库。",
   maintenance_catalog: "菜单与配方", maintenance_staff: "员工与分类", maintenance_drinks: "饮品",
   maintenance_add_drink: "新增饮品", maintenance_search: "搜索饮品", maintenance_edit_drink: "编辑饮品",

@@ -30,6 +30,7 @@ async function request(path, body, cookie) {
   assert.ok(before.data.orders.length);
   assert.equal((await request("/backend/api/data.php?view=transfers",undefined,customer.cookie)).status,403);
   assert.equal((await request("/backend/api/business.php",{action:"maintenance",kind:"category",name:"Forbidden"},customer.cookie)).status,403);
+  assert.equal((await request("/backend/api/business.php",{action:"maintenance",kind:"center_inventory",location_id:1,items:[]},customer.cookie)).status,403);
   const publicCatalog=await request("/backend/api/data.php?view=catalog",undefined,customer.cookie);
   assert.ok(!publicCatalog.data.employees && !publicCatalog.data.inventory);
   const store=publicCatalog.data.stores[0].id,drink=publicCatalog.data.drinks[0].id;

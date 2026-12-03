@@ -83,7 +83,8 @@ check_init($before === fingerprint() && $preview['dry_run'], 'CLI preview change
 $first = run_data_initialization();
 check_init(count(rows('SHOW TABLES')) === 17, 'initializer adds no ER tables');
 check_init((int)row('SELECT COUNT(*) n FROM store_menu')['n'] === 80 && (int)row('SELECT COUNT(*) n FROM recipe')['n'] === 150, 'all current stores receive the full shared catalog');
-check_init((int)row('SELECT COUNT(*) n FROM inventory')['n'] === 50 && baseline_ok(), 'store stock uses 40%, safety 25%, reserve 80%, and correct per-ingredient capacities');
+check_init((int)row('SELECT COUNT(*) n FROM inventory v JOIN store s ON s.location_id=v.location_id')['n'] === 50 && baseline_ok(), 'store stock uses 40%, safety 25%, reserve 80%, and correct per-ingredient capacities');
+check_init((int)row('SELECT COUNT(*) n FROM inventory WHERE location_id=? AND on_hand=0 AND capacity IS NULL',[$center])['n']===25, 'menu import fills all center ingredients with zero stock and unlimited capacity');
 check_init((int)row('SELECT COUNT(*) n FROM employee')['n'] === 0 && count($first['modules']['menu']['staff_gaps']) === 2, 'missing employee category assignments are reported without inventing accounts');
 $before = fingerprint(); run_data_initialization();
 check_init($before === fingerprint(), 'immediate rerun is a complete database no-op, including movements and IDs');
@@ -113,7 +114,7 @@ check_init(count($repair['modules']['menu']['ledger_repairs']) === 1 && baseline
 $three = create_test_store('Seed test shop three', 3);
 $workerA = start_init_worker(); $workerB = start_init_worker();
 $resultA = finish_init_worker($workerA); $resultB = finish_init_worker($workerB);
-check_init((int)row('SELECT COUNT(*) n FROM drink')['n'] === 40 && (int)row('SELECT COUNT(*) n FROM store_menu')['n'] === 120 && (int)row('SELECT COUNT(*) n FROM inventory')['n'] === 75 && baseline_ok(), 'two concurrent initializers populate a new store exactly once');
+check_init((int)row('SELECT COUNT(*) n FROM drink')['n'] === 40 && (int)row('SELECT COUNT(*) n FROM store_menu')['n'] === 120 && (int)row('SELECT COUNT(*) n FROM inventory v JOIN store s ON s.location_id=v.location_id')['n'] === 75 && baseline_ok(), 'two concurrent initializers populate a new store exactly once');
 check_init($resultA['modules']['menu']['inventory_changes']['created'] + $resultB['modules']['menu']['inventory_changes']['created'] === 25, 'concurrent workers observe the committed inventory created by the other worker');
 
 // Receive a large batch under its OLD capacity, then lower capacity to the template.
@@ -123,7 +124,7 @@ $blackRequest = row("SELECT * FROM replenishment_request WHERE inventory_id=? AN
 $green = inv_named($two['location'],'Jasmine Green Tea Base');
 change_stock($green,['adjustment'=>'-11000']);
 $greenRequest = row("SELECT * FROM replenishment_request WHERE inventory_id=? AND status='OPEN'",[$green['inventory_id']]);
-foreach ([$black,$green] as $dest) save_maintenance(['kind'=>'inventory','location_id'=>$center,'ingredient_id'=>$dest['ingredient_id'],'on_hand'=>'90000','capacity'=>'100000','reorder_point'=>'0','reserve_level'=>'10000'],0);
+foreach ([$black,$green] as $dest) save_maintenance(['kind'=>'inventory','location_id'=>$center,'ingredient_id'=>$dest['ingredient_id'],'adjustment'=>'90000','reorder_point'=>'0','reserve_level'=>'10000'],0);
 $partial = dispatch_transfer(['source_location_id'=>$center,'destination_location_id'=>$one['location'],'expected_arrival_at'=>'2099-01-01 08:00:00','items'=>[['request_id'=>$blackRequest['request_id'],'quantity'=>'30000']]])['transfer_id'];
 $full = dispatch_transfer(['source_location_id'=>$center,'destination_location_id'=>$two['location'],'items'=>[['request_id'=>$greenRequest['request_id'],'quantity'=>'23000']]])['transfer_id'];
 $pearls = inv_named($one['location'],'Cooked Tapioca Pearls'); change_stock($pearls,['adjustment'=>'-2000']);

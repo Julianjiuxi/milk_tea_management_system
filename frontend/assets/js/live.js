@@ -200,7 +200,7 @@ function initAdminStoreMenu() {
     byId("drawer-mask").classList.add("show");byId("staff-drawer").classList.add("show");
   };
   byId("btn-summary").onclick=()=>{
-    byId("inv-list").innerHTML=Catalog.inventoryFor(store.id).map(i=>'<li class="list-row"><div class="row-name">'+escapeHtml(i.name)+' · '+i.on_hand+' / '+i.capacity+' '+escapeHtml(i.unit)+'</div><p class="row-sub">'+say("Reorder / reserve / incoming","补货点 / 保留量 / 在途")+'：'+i.reorder_point+' / '+i.reserve_level+' / '+i.in_transit+'</p><button class="btn btn-outline btn-sm" data-ledger="'+i.inventory_id+'">'+say("Movements","库存流水")+'</button><div class="ledger-result"></div></li>').join("")||emptyRow();
+    byId("inv-list").innerHTML=Catalog.inventoryFor(store.id).map(i=>'<li class="list-row"><div class="row-name">'+escapeHtml(i.name)+' · '+i.on_hand+' / '+(i.capacity===null?say("Unlimited","无上限"):i.capacity)+' '+escapeHtml(i.unit)+'</div><p class="row-sub">'+say("Reorder / reserve / incoming","补货点 / 保留量 / 在途")+'：'+i.reorder_point+' / '+i.reserve_level+' / '+i.in_transit+'</p><button class="btn btn-outline btn-sm" data-ledger="'+i.inventory_id+'">'+say("Movements","库存流水")+'</button><div class="ledger-result"></div></li>').join("")||emptyRow();
     byId("inv-list").querySelectorAll("[data-ledger]").forEach(b=>b.onclick=()=>busy(b,async()=>{
       const data=await DataAPI.get("movements",{inventory_id:b.dataset.ledger});
       b.nextElementSibling.innerHTML='<p class="maintenance-hint">'+say("Latest 100 movements","最近 100 条流水")+'</p>'+renderTable([say("Time","时间"),say("Type","类型"),say("Change","变动")],data.movements.map(m=>[m.occurred_at,m.movement_type,m.quantity_delta]));
@@ -286,7 +286,7 @@ async function initAdminStats() {
     const loc=byId("ing-filter-store").value,ing=byId("ing-filter-ing").value;
     const inv=state.inventory.find(v=>String(v.location_id)===loc&&String(v.ingredient_id)===ing);
     const rows=data.movements.filter(v=>String(v.location_id)===loc&&String(v.ingredient_id)===ing);
-    byId("ing-result").innerHTML=(inv?'<p>'+say("Current stock / capacity / incoming: ","当前库存 / 容量 / 在途：")+inv.on_hand+" / "+inv.capacity+" / "+inv.in_transit+" "+escapeHtml(inv.unit)+'</p>':emptyRow())+renderTable([say("Date","日期"),say("Net stock movement","库存净变动")],rows.map(r=>[r.day,r.delta]));
+    byId("ing-result").innerHTML=(inv?'<p>'+say("Current stock / capacity / incoming: ","当前库存 / 容量 / 在途：")+inv.on_hand+" / "+(inv.capacity===null?say("Unlimited","无上限"):inv.capacity)+" / "+inv.in_transit+" "+escapeHtml(inv.unit)+'</p>':emptyRow())+renderTable([say("Date","日期"),say("Net stock movement","库存净变动")],rows.map(r=>[r.day,r.delta]));
   }
   function salesOptions() {
     const dim=byId("sales-dim").value;

@@ -76,18 +76,20 @@ function initialization_reconcile_ledger(string $time): array {
 function initialization_set_inventory(int $location, int $ingredient, array $target, string $time): array {
     if (!db()->inTransaction()) throw new LogicException('Inventory initialization requires a business transaction.');
     $values = [];
-    foreach (['on_hand','capacity','reorder_point','reserve_level'] as $key) $values[$key] = fixed_units($target[$key]);
-    if ($values['on_hand'] > $values['capacity'] || $values['reorder_point'] > $values['reserve_level'] || $values['reserve_level'] > $values['capacity']) throw new RuntimeException('Invalid inventory baseline.');
+    $place = require_record('location','location_id',$location);
+    foreach (['on_hand','capacity','reorder_point','reserve_level'] as $key) $values[$key] = $key==='capacity' && $place['location_type']==='CENTER' ? null : fixed_units($target[$key] ?? '');
+    if ($values['reorder_point'] > $values['reserve_level'] || ($values['capacity']!==null && ($values['on_hand']>$values['capacity'] || $values['reserve_level']>$values['capacity']))) throw new RuntimeException('Invalid inventory baseline.');
     $old = row('SELECT * FROM inventory WHERE location_id=? AND ingredient_id=?', [$location,$ingredient]);
-    if ($old && incoming_units((int)$old['inventory_id']) + $values['on_hand'] > $values['capacity']) throw new RuntimeException('Settle incoming goods before reducing inventory capacity.');
-    $args = array_map('decimal_value', array_values($values));
+    $capacityValue = $values['capacity']===null ? null : decimal_value($values['capacity']);
+    if (!inventory_fits(['capacity'=>$capacityValue],$values['on_hand'],$old?incoming_units((int)$old['inventory_id']):0)) throw new RuntimeException('Settle incoming goods before reducing inventory capacity.');
+    $args = array_map(static fn($value)=>$value===null ? null : decimal_value($value), array_values($values));
     if (!$old) {
         $id = insert_id('INSERT INTO inventory(location_id,ingredient_id,on_hand,capacity,reorder_point,reserve_level) VALUES(?,?,?,?,?,?)', [$location,$ingredient,...$args]);
         movement($id, $values['on_hand'], 'OPENING', $time);
         return ['inventory_id'=>$id, 'action'=>'created', 'adjustment'=>decimal_value($values['on_hand'])];
     }
     $id = (int)$old['inventory_id']; $changed = false;
-    foreach ($values as $key=>$value) if ($value !== fixed_units($old[$key])) $changed = true;
+    foreach ($values as $key=>$value) if ($value !== ($old[$key]===null ? null : fixed_units($old[$key]))) $changed = true;
     $balance = initialization_signed_units(row('SELECT COALESCE(SUM(quantity_delta),0) AS balance FROM inventory_movement WHERE inventory_id=?', [$id])['balance']);
     movement($id, fixed_units($old['on_hand']) - $balance, 'ADJUSTMENT', $time);
     $delta = $values['on_hand'] - fixed_units($old['on_hand']);
@@ -120,7 +122,7 @@ function initialization_transfer_plan(): array {
     }
     foreach ($incoming as $id=>$quantity) {
         $inv = require_record('inventory', 'inventory_id', $id);
-        if (fixed_units($inv['on_hand']) + $quantity > fixed_units($inv['capacity'])) throw new RuntimeException("Existing stock plus transit exceeds capacity for inventory $id. Correct the existing transfer data first.");
+        if (!inventory_fits($inv, fixed_units($inv['on_hand']), $quantity)) throw new RuntimeException("Existing stock plus transit exceeds capacity or numeric range for inventory $id. Correct the existing transfer data first.");
     }
     return array_map(static fn($t)=>(int)$t['transfer_id'], $transfers);
 }
@@ -191,6 +193,7 @@ function initialize_menu_module(array $prepared, string $time, bool $dryRun): ar
         if ($ingredientIds[$code] === null) $ingredientIds[$code] = insert_id('INSERT INTO ingredient(name,unit) VALUES(?,?)', [$i['name'],$i['unit']]);
         else execute_sql('UPDATE ingredient SET name=? WHERE ingredient_id=?', [$i['name'],$ingredientIds[$code]]);
     }
+    $report['center_inventory_rows_created'] = ensure_center_inventory_rows();
     foreach ($catalog['drinks'] as $code=>$d) {
         if ($drinkIds[$code] === null) $drinkIds[$code] = insert_id('INSERT INTO drink(name,description,category_id) VALUES(?,?,?)', [$d['name'],$d['description'],$categoryIds[$d['category']]]);
         else execute_sql('UPDATE drink SET name=?,description=?,category_id=? WHERE drink_id=?', [$d['name'],$d['description'],$categoryIds[$d['category']],$drinkIds[$code]]);

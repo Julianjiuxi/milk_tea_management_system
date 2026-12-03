@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Coffeeciaga · Maintenance</title>
   <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/center-inventory.css">
 </head>
 <body class="maintenance-body" data-require-role="admin">
   <header class="maintenance-header">
@@ -17,13 +18,13 @@
     <div class="maintenance-heading">
       <div>
         <p class="maintenance-eyebrow" data-i18n="admin_console">Administrator Console</p>
-        <h1 data-i18n="maintenance_title">Menu &amp; Staff Maintenance</h1>
-        <p class="maintenance-intro" data-i18n="maintenance_intro">Keep each store's menu and team ready for the next order.</p>
+        <h1 data-i18n="maintenance_title">Business Maintenance</h1>
+        <p class="maintenance-intro" data-i18n="maintenance_intro">Manage store menus, staff and transfer center inventory.</p>
       </div>
       <a class="btn btn-outline" id="maintenance-preview" href="admin-store-menu.html" data-i18n="maintenance_view">View store</a>
     </div>
 
-    <div class="maintenance-toolbar">
+    <div class="maintenance-toolbar" id="maintenance-store-toolbar">
       <div class="field maintenance-store-field">
         <label for="maintenance-store" data-i18n="meta_store">Store</label>
         <select id="maintenance-store"></select>
@@ -145,6 +146,7 @@
   <script src="assets/js/catalog.js"></script>
   <script src="assets/js/main.js"></script>
   <script src="assets/js/live.js"></script>
+  <script src="assets/js/center-inventory.js"></script>
   <script src="assets/js/maintenance.js"></script>
 </body>
 </html>

@@ -90,6 +90,62 @@ function movement(int $inventoryId, int $delta, string $type, string $time, ?int
     execute_sql('INSERT INTO inventory_movement(inventory_id,quantity_delta,movement_type,occurred_at,order_item_id,transfer_item_id) VALUES(?,?,?,?,?,?)',
         [$inventoryId,decimal_value($delta),$type,$time,$orderItem,$transferItem]);
 }
+/** A NULL capacity removes the business limit, not DECIMAL's numeric range. */
+function inventory_fits(array $inventory, int $stock, int $incoming = 0): bool {
+    $total = $stock + $incoming;
+    return $stock >= 0 && $total <= 999999999999 &&
+        ($inventory['capacity'] === null || $total <= fixed_units($inventory['capacity']));
+}
+/** Add missing ingredient rows without inventing stock or zero-amount movements. */
+function ensure_center_inventory_rows(?int $locationId = null): int {
+    if (!db()->inTransaction()) throw new LogicException('Center inventory setup requires a business transaction.');
+    $filter = $locationId === null ? '' : ' AND l.location_id=?';
+    $args = $locationId === null ? [] : [$locationId];
+    $missing = rows("SELECT l.location_id,i.ingredient_id FROM location l CROSS JOIN ingredient i
+        LEFT JOIN inventory v ON v.location_id=l.location_id AND v.ingredient_id=i.ingredient_id
+        WHERE l.location_type='CENTER' AND v.inventory_id IS NULL$filter ORDER BY l.location_id,i.ingredient_id", $args);
+    foreach ($missing as $pair) execute_sql('INSERT INTO inventory(location_id,ingredient_id,on_hand,capacity,reorder_point,reserve_level) VALUES(?,?,0,NULL,0,0)', [$pair['location_id'],$pair['ingredient_id']]);
+    return count($missing);
+}
+function save_center_inventory(array $body): array {
+    $locationId = positive_id($body['location_id'] ?? '');
+    $items = $body['items'] ?? [];
+    if (!is_array($items) || !$items || count($items) > 1000) throw new BusinessError('Provide 1–1000 center inventory entries.');
+    return business_transaction(function() use ($locationId,$items) {
+        $location = require_record('location','location_id',$locationId);
+        if ($location['location_type'] !== 'CENTER') throw new BusinessError('Select a transfer center.');
+        $created = ensure_center_inventory_rows($locationId); $seen = []; $prepared = [];
+        foreach ($items as $input) {
+            if (!is_array($input)) throw new BusinessError('Invalid inventory entry.');
+            $ingredient = positive_id($input['ingredient_id'] ?? '');
+            if (isset($seen[$ingredient])) throw new BusinessError('An ingredient cannot appear twice.');
+            $seen[$ingredient] = true;
+            $inv = row('SELECT v.*,i.name FROM inventory v JOIN ingredient i ON i.ingredient_id=v.ingredient_id WHERE v.location_id=? AND v.ingredient_id=?', [$locationId,$ingredient]);
+            if (!$inv) throw new BusinessError('Unknown ingredient.');
+            $target = []; $expected = $input['expected'] ?? null;
+            if (!is_array($expected)) throw new BusinessError('Reload inventory before saving.');
+            foreach (['on_hand','reorder_point','reserve_level'] as $key) {
+                $target[$key] = fixed_units($input[$key] ?? '');
+                if (fixed_units($expected[$key] ?? '') !== fixed_units($inv[$key])) throw new BusinessError('Inventory changed for '.$inv['name'].'. Reload before saving; no entries were changed.', [], 409);
+            }
+            if ($target['reorder_point'] > $target['reserve_level']) throw new BusinessError('Require 0 ≤ reorder point ≤ reserve level.');
+            if (!inventory_fits(['capacity'=>null], $target['on_hand'], incoming_units((int)$inv['inventory_id']))) throw new BusinessError('Stock plus incoming quantity exceeds the supported numeric range.');
+            $prepared[] = ['inventory'=>$inv,'target'=>$target];
+        }
+        $time = business_time(); $updated = 0;
+        foreach ($prepared as $p) {
+            $inv = $p['inventory']; $target = $p['target'];
+            $changed = $inv['capacity'] !== null;
+            foreach ($target as $key=>$value) if ($value !== fixed_units($inv[$key])) $changed = true;
+            if (!$changed) continue;
+            execute_sql('UPDATE inventory SET on_hand=?,capacity=NULL,reorder_point=?,reserve_level=? WHERE inventory_id=?',
+                [decimal_value($target['on_hand']),decimal_value($target['reorder_point']),decimal_value($target['reserve_level']),$inv['inventory_id']]);
+            movement((int)$inv['inventory_id'], $target['on_hand'] - fixed_units($inv['on_hand']), 'ADJUSTMENT', $time);
+            ensure_request((int)$inv['inventory_id'], $time); $updated++;
+        }
+        return ['location_id'=>$locationId,'created'=>$created,'updated'=>$updated,'saved_at'=>$time];
+    });
+}
 function place_order(int $customerId, array $body): array {
     $storeId = positive_id($body['store_id'] ?? '');
     $items = $body['items'] ?? null;
@@ -170,7 +226,7 @@ function dispatch_transfer(array $body): array {
             $sourceNeeds[$origin['inventory_id']]=($sourceNeeds[$origin['inventory_id']]??0)+$qty;
             $destinationNeeds[$dest['inventory_id']]=($destinationNeeds[$dest['inventory_id']]??0)+$qty;
             if ($sourceNeeds[$origin['inventory_id']] > max(0,fixed_units($origin['on_hand'])-fixed_units($origin['reserve_level']))) throw new BusinessError('The source must retain its reserve level.',[],409);
-            if (fixed_units($dest['on_hand'])+incoming_units((int)$dest['inventory_id'])+$destinationNeeds[$dest['inventory_id']] > fixed_units($dest['capacity'])) throw new BusinessError('The destination has insufficient capacity, including goods already in transit.',[],409);
+            if (!inventory_fits($dest, fixed_units($dest['on_hand']), incoming_units((int)$dest['inventory_id'])+$destinationNeeds[$dest['inventory_id']])) throw new BusinessError('The destination has insufficient capacity or numeric range, including goods already in transit.',[],409);
             $prepared[]=['request'=>$requestId,'quantity'=>$qty,'origin'=>(int)$origin['inventory_id']];
         }
         $time=business_time();
@@ -202,7 +258,7 @@ function receive_transfer_in_transaction(int $id, string $time, bool $createRequ
         foreach ($sums as $invId=>$qty) {
             $inv=require_record('inventory','inventory_id',(int)$invId);
             if ((int)$inv['location_id'] !== (int)$transfer['destination_location_id']) throw new BusinessError('Invalid transfer destination.');
-            if (fixed_units($inv['on_hand'])+$qty>fixed_units($inv['capacity'])) throw new BusinessError('Receipt would exceed the destination capacity.',[],409);
+            if (!inventory_fits($inv, fixed_units($inv['on_hand']), $qty)) throw new BusinessError('Receipt would exceed the destination capacity or numeric range.',[],409);
         }
         execute_sql("UPDATE transfer SET status='RECEIVED',received_at=? WHERE transfer_id=?",[$time,$id]);
         foreach ($items as $item) movement((int)$item['inventory_id'],fixed_units($item['quantity']),'RECEIPT',$time,null,(int)$item['transfer_item_id']);
@@ -227,6 +283,7 @@ function cancel_request(int $id): array {
 }
 function save_maintenance(array $body, int $actor): array {
     $kind=$body['kind']??'';
+    if ($kind === 'center_inventory') return save_center_inventory($body);
     return business_transaction(function() use ($body,$kind,$actor) {
         $id=isset($body['id']) && $body['id']!==null ? positive_id($body['id']) : null;
         if ($kind==='location') {
@@ -241,6 +298,7 @@ function save_maintenance(array $body, int $actor): array {
             } else {
                 $id=insert_id('INSERT INTO location(name,location_type,grid_x,grid_y,address) VALUES(?,?,?,?,?)',[$name,$type,$body['grid_x'],$body['grid_y'],$address]);
                 if ($type==='STORE') execute_sql('INSERT INTO store(location_id) VALUES(?)',[$id]);
+                else ensure_center_inventory_rows($id);
             }
         } elseif ($kind==='category' || $kind==='ingredient') {
             $name=text_value($body['name']??'');
@@ -253,7 +311,10 @@ function save_maintenance(array $body, int $actor): array {
                     $old=require_record('ingredient','ingredient_id',$id);
                     if ($old['unit']!==$unit && (row('SELECT inventory_id FROM inventory WHERE ingredient_id=? LIMIT 1',[$id]) || row('SELECT drink_id FROM recipe WHERE ingredient_id=? LIMIT 1',[$id]))) throw new BusinessError('The unit of an ingredient already used in stock or recipes cannot be changed.');
                     execute_sql('UPDATE ingredient SET name=?,unit=? WHERE ingredient_id=?',[$name,$unit,$id]);
-                } else $id=insert_id('INSERT INTO ingredient(name,unit) VALUES(?,?)',[$name,$unit]);
+                } else {
+                    $id=insert_id('INSERT INTO ingredient(name,unit) VALUES(?,?)',[$name,$unit]);
+                    ensure_center_inventory_rows();
+                }
             }
         } elseif ($kind==='drink') {
             $store=positive_id($body['store_id']??''); require_record('store','store_id',$store);
@@ -298,10 +359,11 @@ function save_maintenance(array $body, int $actor): array {
             } else $id=insert_id('INSERT INTO employee(store_id,name,login_name,role,password_hash) VALUES(?,?,?,?,?)',[$store,$name,$login,$role,password_hash($password,PASSWORD_DEFAULT)]);
             foreach ($categories as $cat) execute_sql('INSERT INTO employee_category(employee_id,category_id) VALUES(?,?)',[$id,$cat]);
         } elseif ($kind==='inventory') {
-            $location=positive_id($body['location_id']??''); require_record('location','location_id',$location);
+            $location=positive_id($body['location_id']??''); $place=require_record('location','location_id',$location);
             $ingredient=positive_id($body['ingredient_id']??''); require_record('ingredient','ingredient_id',$ingredient);
             $old=row('SELECT * FROM inventory WHERE location_id=? AND ingredient_id=?',[$location,$ingredient]);
-            $capacity=fixed_units($body['capacity']??''); $reorder=fixed_units($body['reorder_point']??''); $reserve=fixed_units($body['reserve_level']??'');
+            $capacity=$place['location_type']==='CENTER' ? null : fixed_units($body['capacity']??'');
+            $reorder=fixed_units($body['reorder_point']??''); $reserve=fixed_units($body['reserve_level']??'');
             $stock=$old ? fixed_units($old['on_hand']) : fixed_units($body['on_hand']??'0');
             // For existing stock use a signed adjustment, never overwrite a stale absolute balance.
             $adjust=$body['adjustment']??'0';
@@ -311,12 +373,13 @@ function save_maintenance(array $body, int $actor): array {
                 $stock+=$delta;
             } else $delta=$stock;
             $incoming=$old?incoming_units((int)$old['inventory_id']):0;
-            if ($stock<0 || $reorder>$reserve || $reserve>$capacity || $stock+$incoming>$capacity) throw new BusinessError('Require 0 ≤ reorder ≤ reserve ≤ capacity and enough capacity for stock plus incoming goods.');
+            $capacityValue=$capacity===null ? null : decimal_value($capacity);
+            if ($reorder>$reserve || ($capacity!==null && $reserve>$capacity) || !inventory_fits(['capacity'=>$capacityValue],$stock,$incoming)) throw new BusinessError('Require non-negative stock, reorder ≤ reserve, and sufficient capacity for stock plus incoming goods. Centers have no capacity limit.');
             $time=business_time();
             if ($old) {
                 $id=(int)$old['inventory_id'];
-                execute_sql('UPDATE inventory SET on_hand=?,capacity=?,reorder_point=?,reserve_level=? WHERE inventory_id=?',array_map('decimal_value',[$stock,$capacity,$reorder,$reserve])+[4=>$id]);
-            } else $id=insert_id('INSERT INTO inventory(location_id,ingredient_id,on_hand,capacity,reorder_point,reserve_level) VALUES(?,?,?,?,?,?)',[$location,$ingredient,decimal_value($stock),decimal_value($capacity),decimal_value($reorder),decimal_value($reserve)]);
+                execute_sql('UPDATE inventory SET on_hand=?,capacity=?,reorder_point=?,reserve_level=? WHERE inventory_id=?',[decimal_value($stock),$capacityValue,decimal_value($reorder),decimal_value($reserve),$id]);
+            } else $id=insert_id('INSERT INTO inventory(location_id,ingredient_id,on_hand,capacity,reorder_point,reserve_level) VALUES(?,?,?,?,?,?)',[$location,$ingredient,decimal_value($stock),$capacityValue,decimal_value($reorder),decimal_value($reserve)]);
             movement($id,$delta,$old?'ADJUSTMENT':'OPENING',$time);
             ensure_request($id,$time);
         } else throw new BusinessError('Unknown maintenance operation.');

@@ -24,7 +24,7 @@ $center=save_maintenance(['kind'=>'location','name'=>'Test center','address'=>'T
 $category=save_maintenance(['kind'=>'category','name'=>'Test tea'],0)['id'];
 $ingredient=save_maintenance(['kind'=>'ingredient','name'=>'Test milk','unit'=>'L'],0)['id'];
 $inventory=save_maintenance(['kind'=>'inventory','location_id'=>$store,'ingredient_id'=>$ingredient,'on_hand'=>'1.000','capacity'=>'10','reserve_level'=>'1','reorder_point'=>'0.5'],0)['id'];
-$origin=save_maintenance(['kind'=>'inventory','location_id'=>$center,'ingredient_id'=>$ingredient,'on_hand'=>'10','capacity'=>'20','reserve_level'=>'2','reorder_point'=>'1'],0)['id'];
+$origin=save_maintenance(['kind'=>'inventory','location_id'=>$center,'ingredient_id'=>$ingredient,'adjustment'=>'10','reserve_level'=>'2','reorder_point'=>'1'],0)['id'];
 $customer=insert_id('INSERT INTO customer(name,phone,password_hash) VALUES(?,?,?)',['Test customer','12345678901',password_hash('test-password',PASSWORD_DEFAULT)]);
 $other=insert_id('INSERT INTO customer(name,phone,password_hash) VALUES(?,?,?)',['Other customer','12345678902',password_hash('test-password',PASSWORD_DEFAULT)]);
 $admin=save_maintenance(['kind'=>'employee','store_id'=>$storeId,'name'=>'Test admin','login_name'=>'test-admin','role'=>'admin','password'=>'test-password','category_ids'=>[$category]],0)['id'];

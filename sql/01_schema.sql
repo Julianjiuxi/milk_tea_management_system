@@ -80,13 +80,15 @@ CREATE TABLE inventory (
   location_id INT UNSIGNED NOT NULL,
   ingredient_id INT UNSIGNED NOT NULL,
   on_hand DECIMAL(12,3) NOT NULL DEFAULT 0,
-  capacity DECIMAL(12,3) NOT NULL,
+  -- NULL means no business capacity limit (CENTER only; enforced by PHP).
+  capacity DECIMAL(12,3) NULL,
   reorder_point DECIMAL(12,3) NOT NULL DEFAULT 0,
   reserve_level DECIMAL(12,3) NOT NULL DEFAULT 0,
   UNIQUE KEY uq_inventory_pair (location_id, ingredient_id),
   CONSTRAINT ck_inventory_levels CHECK (
-    on_hand >= 0 AND on_hand <= capacity AND
-    0 <= reorder_point AND reorder_point <= reserve_level AND reserve_level <= capacity),
+    on_hand >= 0 AND (capacity IS NULL OR on_hand <= capacity) AND
+    0 <= reorder_point AND reorder_point <= reserve_level AND
+    (capacity IS NULL OR reserve_level <= capacity)),
   CONSTRAINT fk_inventory_location FOREIGN KEY (location_id) REFERENCES location(location_id),
   CONSTRAINT fk_inventory_ingredient FOREIGN KEY (ingredient_id) REFERENCES ingredient(ingredient_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

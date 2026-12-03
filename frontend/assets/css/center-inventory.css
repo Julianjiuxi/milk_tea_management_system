@@ -1,0 +1,16 @@
+.center-inventory-panel { padding:28px; border:1px solid var(--line); border-radius:16px; background:var(--card); box-shadow:0 4px 18px rgba(111,78,55,.06); }
+.center-inventory-panel[hidden],.maintenance-toolbar[hidden] { display:none; }
+.center-inventory-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:20px; }
+.center-inventory-heading h2 { font-size:20px; margin-bottom:10px; }
+.center-inventory-heading > a { flex-shrink:0; }
+.center-inventory-controls { display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin:12px 0 22px; }
+.center-inventory-controls .field { flex:1 1 320px; margin:0; }
+.center-inventory-badge { padding:8px 14px; border-radius:20px; color:var(--brand); background:#f4e9dc; font-size:14px; }
+.center-inventory-summary > p:first-child { font-weight:600; margin-bottom:8px; }
+.center-inventory-table th,.center-inventory-table td { vertical-align:middle; white-space:normal; }
+.center-inventory-table th[scope="row"] { min-width:175px; font-weight:500; }
+.center-inventory-table input { width:126px; padding:10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--text); font:inherit; }
+.center-inventory-table input:focus { outline:2px solid var(--accent); outline-offset:1px; }
+.center-unit { display:block; font-size:12px; color:var(--muted); margin-top:4px; }
+.center-available { color:var(--brand); font-variant-numeric:tabular-nums; }
+@media(max-width:600px) { .center-inventory-panel { padding:20px 14px; } .center-inventory-heading { flex-direction:column; } }
