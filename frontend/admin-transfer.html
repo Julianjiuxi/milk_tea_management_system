@@ -16,7 +16,7 @@
       <h2 class="page-title" data-i18n="title_replenishment">Replenishment</h2>
       <div class="mode-box">
         <span class="mode-current"><span data-i18n="mode_prefix">Mode:</span> <strong id="mode-label">Manual</strong></span>
-        <button class="btn btn-solid btn-sm" id="btn-mode" type="button" data-i18n="btn_agent">Agent</button>
+        <span class="maintenance-hint" data-i18n="manual_only">Manual dispatch</span>
       </div>
     </div>
 
@@ -57,53 +57,6 @@
     </section>
   </main>
 
-  <!-- 模式选择弹窗 -->
-  <div class="modal-mask" id="mode-mask">
-    <div class="modal-dialog">
-      <h3 class="modal-title" data-i18n="mode_title">Agent Mode</h3>
-      <div class="mode-options">
-        <label class="mode-option">
-          <input type="radio" name="agent-mode" value="AUTO">
-          <span class="mode-option-body">
-            <strong data-i18n="mode_auto">Fully Auto</strong>
-            <span data-i18n="mode_auto_desc">Auto-confirm the optimal plan the moment a shortage request is raised.</span>
-          </span>
-        </label>
-        <label class="mode-option">
-          <input type="radio" name="agent-mode" value="SEMI">
-          <span class="mode-option-body">
-            <strong data-i18n="mode_semi">Semi Auto</strong>
-            <span data-i18n="mode_semi_desc">Optimizer plans the best solution automatically; admin only confirms.</span>
-          </span>
-        </label>
-        <label class="mode-option">
-          <input type="radio" name="agent-mode" value="MANUAL">
-          <span class="mode-option-body">
-            <strong data-i18n="mode_manual">Manual</strong>
-            <span data-i18n="mode_manual_desc">Admin picks a supply plan by hand, then confirms.</span>
-          </span>
-        </label>
-      </div>
-      <div class="confirm-actions">
-        <button class="btn btn-outline" id="mode-cancel" type="button" data-i18n="btn_cancel">Cancel</button>
-        <button class="btn btn-solid" id="mode-apply" type="button" data-i18n="btn_apply">Apply</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 模式切换确认弹窗 -->
-  <div class="modal-mask" id="mode-switch-mask">
-    <div class="modal-dialog">
-      <h3 class="modal-title" data-i18n="switch_title">Switch Mode?</h3>
-      <p class="switch-text" id="mode-switch-text"></p>
-      <div class="confirm-actions">
-        <button class="btn btn-outline" id="mode-switch-cancel" type="button" data-i18n="btn_cancel">Cancel</button>
-        <button class="btn btn-solid" id="mode-switch-ok" type="button" data-i18n="btn_confirm">Confirm</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 补货请求详情弹窗 -->
   <div class="modal-mask" id="req-mask">
     <div class="modal-dialog modal-lg">
       <div class="modal-head">
@@ -127,5 +80,6 @@
 
   <script src="assets/js/catalog.js"></script>
   <script src="assets/js/main.js"></script>
+  <script src="assets/js/live.js"></script>
 </body>
 </html>

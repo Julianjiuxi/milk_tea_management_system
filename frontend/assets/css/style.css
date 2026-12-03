@@ -1558,3 +1558,18 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
   .cart-item-price { order: 1; }
   .cart-item .qty-ctrl { order: 2; margin-left: auto; }
 }
+/* Database-backed screens reuse the existing cream / coffee palette. */
+.live-record-link { display:block; color:inherit; text-decoration:none; }
+.live-record-button { width:100%; border:0; background:transparent; color:inherit; text-align:left; font:inherit; cursor:pointer; }
+.live-drink { width:100%; border:0; background:transparent; font:inherit; text-align:left; cursor:pointer; }
+.live-drink:disabled { cursor:default; }
+.menu-tab { font:inherit; border:0; }
+.api-timing { text-align:center; padding:12px 16px; color:#765f51; font-size:.85rem; position:relative; z-index:1; }
+.menu-body .api-timing { margin-bottom:90px; }
+.live-table-scroll { overflow-x:auto; margin:16px 0; }
+.live-table { width:100%; border-collapse:collapse; font-size:.9rem; }
+.live-table th,.live-table td { padding:10px 12px; border-bottom:1px solid #dfd1c3; text-align:left; white-space:nowrap; }
+.live-form { margin:20px 0; display:grid; gap:14px; }
+.live-error { max-width:900px; margin:16px auto; white-space:normal; }
+.ledger-result { font-size:.85rem; }
+.maintenance-tabs { flex-wrap:wrap; }

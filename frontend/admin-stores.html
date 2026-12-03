@@ -13,16 +13,17 @@
   <main class="page-wrap wide">
     <h2 class="page-title" data-i18n="title_stores">Stores</h2>
 
-    <!-- 搜索栏：静态过滤（后端就绪后换成接口查询） -->
+    <!-- 搜索栏：筛选从数据库读取的门店列表 -->
     <div class="search-bar">
       <input id="admin-store-search" type="text" placeholder="Search by store or location…" data-i18n-ph="ph_search_store">
     </div>
 
-    <!-- 店铺列表：由 main.js 注入演示数据；点击进入该店的管理菜单 -->
+    <!-- 店铺列表：由 live.js 读取数据库；点击进入该店的管理菜单 -->
     <ul id="admin-store-list" class="list"></ul>
   </main>
 
   <script src="assets/js/catalog.js"></script>
   <script src="assets/js/main.js"></script>
+  <script src="assets/js/live.js"></script>
 </body>
 </html>

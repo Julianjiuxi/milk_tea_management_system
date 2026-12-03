@@ -28,7 +28,7 @@
         <label for="maintenance-store" data-i18n="meta_store">Store</label>
         <select id="maintenance-store"></select>
       </div>
-      <p class="maintenance-local-note" data-i18n="maintenance_local">Demo changes are saved in this browser.</p>
+      <p class="maintenance-local-note" data-i18n="maintenance_local">Changes are saved to the database.</p>
     </div>
     <p id="maintenance-feedback" class="maintenance-feedback" role="status" aria-live="polite" hidden></p>
 
@@ -103,7 +103,7 @@
 
     <section id="maintenance-staff" class="maintenance-grid" role="tabpanel" aria-labelledby="tab-staff" hidden>
       <aside class="maintenance-picker">
-        <div class="maintenance-picker-head"><h2 data-i18n="btn_staff">Staff</h2></div>
+        <div class="maintenance-picker-head"><h2 data-i18n="btn_staff">Staff</h2><button type="button" class="btn btn-outline btn-sm" id="new-employee">Add</button></div>
         <p class="maintenance-hint" data-i18n="maintenance_team_hint">Select a member of this store's team.</p>
         <div id="maintenance-employees" class="maintenance-records"></div>
       </aside>
@@ -121,9 +121,10 @@
             </div>
             <div class="field">
               <label for="employee-login" data-i18n="field_login_name">Employee login name</label>
-              <input id="employee-login" type="text" maxlength="100" autocomplete="off" required>
+              <input id="employee-login" type="text" maxlength="64" autocomplete="off" required>
             </div>
           </div>
+          <div class="field"><label id="employee-password-label" for="employee-password">Password (leave blank to keep)</label><input id="employee-password" type="password" minlength="6" maxlength="72" autocomplete="new-password"></div>
           <div class="field">
             <label for="employee-role" data-i18n="maintenance_role">Role</label>
             <select id="employee-role" required></select>
@@ -143,6 +144,7 @@
   </main>
   <script src="assets/js/catalog.js"></script>
   <script src="assets/js/main.js"></script>
+  <script src="assets/js/live.js"></script>
   <script src="assets/js/maintenance.js"></script>
 </body>
 </html>

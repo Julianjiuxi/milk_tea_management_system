@@ -1,7 +1,7 @@
 Object.assign(I18N.en, {
-  maintenance_title: "Menu & Staff Maintenance",
+  maintenance_title: "Business Maintenance",
   maintenance_intro: "Keep each store's menu and team ready for the next order.",
-  maintenance_view: "View store", maintenance_local: "Demo changes are saved in this browser.",
+  maintenance_view: "View store", maintenance_local: "Changes are saved to the database.",
   maintenance_catalog: "Menu & Recipes", maintenance_staff: "Staff & Categories",
   maintenance_drinks: "Drinks", maintenance_add_drink: "Add drink", maintenance_search: "Search drinks",
   maintenance_edit_drink: "Edit drink", maintenance_details: "Drink details",
@@ -24,12 +24,211 @@ Object.assign(I18N.en, {
   maintenance_invalid_recipe: "Add at least one ingredient. Use positive amounts and do not repeat an ingredient.",
   maintenance_invalid_employee: "Enter a name, login name and role.",
   maintenance_duplicate_login: "This login name is already assigned to another employee.",
-  maintenance_storage_error: "Changes could not be saved in this browser. Your edits are still here; please try again.",
+  maintenance_storage_error: "Changes could not be saved. Your edits are still here; please try again.",
   maintenance_unsaved: "Discard your unsaved changes?", maintenance_no_skills: "No categories assigned",
 });
+
+async function initMaintenance() {
+  if (!byId("maintenance-store")) return;
+  let state=Catalog.snapshot(),store=Catalog.resolveStore(),drinkId=state.drinks[0]?.id||null,employeeId=null,dirty=false,sequence=0;
+  let baseKind="location",baseRecord="";
+  const feedback=byId("maintenance-feedback"),drinkForm=byId("drink-editor"),employeeForm=byId("employee-editor");
+  const baseTab=document.createElement("button");baseTab.className="stats-tab";baseTab.type="button";
+  baseTab.dataset.maintTab="base";baseTab.textContent=say("Locations, stock & categories","地点、库存与分类");
+  baseTab.setAttribute("role","tab");baseTab.setAttribute("aria-controls","maintenance-base");baseTab.id="tab-base";
+  document.querySelector(".maintenance-tabs").append(baseTab);
+  const base=document.createElement("section");base.id="maintenance-base";base.className="maintenance-grid";base.hidden=true;
+  base.setAttribute("role","tabpanel");base.setAttribute("aria-labelledby","tab-base");
+  base.innerHTML='<aside class="maintenance-picker"><h2>'+say("Basic records","基础资料")+'</h2><p class="maintenance-hint">'+say("Create locations, ingredients and categories first, then configure stock, recipes and staff.","先创建地点、原料和分类，再配置库存、配方与员工。")+'</p><div class="field"><label for="base-kind">'+say("Record type","资料类型")+'</label><select id="base-kind">'+[
+    ["location",say("Location / store / center","地点 / 门店 / 转运中心")],["ingredient",say("Ingredient","原料")],["category",say("Category","饮品分类")],["inventory",say("Inventory","库存")]
+  ].map(([v,l])=>option(v,l)).join("")+'</select></div><div class="field"><label for="base-record">'+say("Record","记录")+'</label><select id="base-record"></select></div></aside><form id="base-editor" class="maintenance-editor"><div id="base-fields"></div><div class="maintenance-form-actions"><button class="btn btn-solid" type="submit">'+say("Save to database","保存到数据库")+'</button></div></form>';
+  byId("maintenance-staff").after(base);
+  byId("new-employee").textContent=say("Add staff","新增员工");
+  byId("employee-password-label").textContent=say("Password (required for a new employee; leave blank to keep)","密码（新员工必填，编辑时留空则保留）");
+  byId("employee-role").innerHTML=option("staff",say("Staff","店员"))+option("admin",say("Administrator","管理员"));
+  const note=(message,error=false)=>{feedback.textContent=message;feedback.classList.toggle("is-error",error);feedback.hidden=false;};
+  const discard=()=>!dirty||confirm(t("maintenance_unsaved"));
+  document.querySelectorAll("#drink-editor,#employee-editor,#base-editor").forEach(f=>f.addEventListener("input",()=>{dirty=true;feedback.hidden=true;}));
+  window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue="";}});
+  async function save(form,body,done) {
+    const button=form.querySelector('button[type="submit"]');
+    if (button.disabled) return;button.disabled=true;
+    try {
+      const result=await DataAPI.write("maintenance",body);
+      // The write has committed; distinguish a failed subsequent refresh from a failed save.
+      dirty=false;
+      try {
+        await Catalog.refresh();state=Catalog.snapshot();store=state.stores.find(s=>s.id===store?.id)||state.stores[0];
+        done?.(result);renderSelectors();renderDrinks();loadDrink();renderEmployees();loadEmployee();baseRecords();
+        note(t("maintenance_saved"));
+      } catch(error) {note(say("Saved, but refresh failed. Reload to see the saved data. ","已保存，但刷新失败，请重新加载页面。")+error.message,true);}
+    } catch(error) {note(error.message,true);}
+    finally {button.disabled=false;}
+  }
+  function renderSelectors() {
+    byId("maintenance-store").innerHTML=state.stores.map(s=>option(s.id,s.name)).join("");
+    byId("maintenance-store").value=store?.id||"";
+    byId("drink-category").innerHTML=state.categories.map(c=>option(c.id,c.name)).join("");
+    drinkForm.hidden=employeeForm.hidden=!store;
+    byId("new-drink").disabled=!store||!state.categories.length||!state.ingredients.length;
+    byId("new-employee").disabled=!store;
+    byId("maintenance-preview").hidden=!store;
+    if (store) byId("maintenance-preview").href="admin-store-menu.html?store_id="+store.id;
+  }
+  function renderDrinks() {
+    const keyword=byId("maintenance-search").value.toLowerCase();
+    byId("maintenance-drinks").innerHTML=state.drinks.filter(d=>(d.name+" "+d.cat).toLowerCase().includes(keyword)).map(d=>{
+      const offer=state.menus[store?.id]?.[d.id];
+      return '<button type="button" class="maintenance-record '+(d.id===drinkId?'selected':'')+'" data-id="'+d.id+'"><span class="maintenance-record-name">'+escapeHtml(d.name)+'</span><span class="maintenance-record-meta">'+escapeHtml(d.cat)+(offer?' · ¥'+money(offer.price):'')+'</span><span class="maintenance-record-status">'+t(!offer?"maintenance_not_offered":offer.isAvailable?"maintenance_on":"maintenance_off")+'</span></button>';
+    }).join("")||emptyRow();
+    byId("maintenance-drinks").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+      if (!discard()) return;dirty=false;drinkId=Number(b.dataset.id);renderDrinks();loadDrink();
+    });
+  }
+  function recipeRow(row={}) {
+    if (!state.ingredients.length) return;
+    const seq=++sequence,wrapper=document.createElement("div");wrapper.className="recipe-editor-row";
+    wrapper.innerHTML='<div class="field"><label for="recipe-ing-'+seq+'">'+t("maintenance_ingredient")+'</label><select id="recipe-ing-'+seq+'" class="recipe-ingredient">'+state.ingredients.map(i=>option(i.id,i.name+" ("+i.unit+")")).join("")+'</select></div><div class="field"><label for="recipe-amount-'+seq+'">'+t("maintenance_amount")+'</label><input class="recipe-amount" id="recipe-amount-'+seq+'" type="number" min="0.001" max="999999999.999" step="0.001" required></div><button class="btn btn-outline btn-sm" type="button">'+t("maintenance_remove")+'</button>';
+    if (row.ing) wrapper.querySelector("select").value=row.ing;
+    wrapper.querySelector("input").value=row.qty??"";
+    wrapper.querySelector("button").onclick=()=>{wrapper.remove();dirty=true;};
+    byId("recipe-editor-rows").append(wrapper);
+  }
+  function loadDrink() {
+    const drink=state.drinks.find(d=>d.id===drinkId),offer=state.menus[store?.id]?.[drinkId];
+    byId("drink-editor-title").textContent=t(drink?"maintenance_edit_drink":"maintenance_add_drink");
+    byId("drink-record-id").textContent=drink?"#"+drink.id:"";
+    byId("drink-name").value=drink?.name||"";byId("drink-category").value=drink?.categoryId||state.categories[0]?.id||"";
+    byId("drink-description").value=drink?.description||"";byId("drink-price").value=offer?money(offer.price):"";
+    byId("drink-available").checked=offer?.isAvailable??true;byId("recipe-editor-rows").innerHTML="";
+    (state.recipes[drinkId]||[{}]).forEach(recipeRow);
+    drinkForm.querySelector('button[type="submit"]').disabled=!store||!state.categories.length||!state.ingredients.length;
+  }
+  byId("maintenance-search").oninput=renderDrinks;
+  byId("new-drink").onclick=()=>{if(!discard())return;dirty=false;drinkId=null;loadDrink();renderDrinks();};
+  byId("add-recipe-row").onclick=()=>{recipeRow();dirty=true;};
+  byId("cancel-drink").onclick=()=>{if(discard()){dirty=false;loadDrink();}};
+  drinkForm.onsubmit=e=>{
+    e.preventDefault();
+    save(drinkForm,{
+      kind:"drink",id:drinkId,store_id:store.id,category_id:Number(byId("drink-category").value),
+      name:byId("drink-name").value,description:byId("drink-description").value,price:byId("drink-price").value,
+      is_available:byId("drink-available").checked,
+      recipe:[...byId("recipe-editor-rows").children].map(r=>({ingredient_id:Number(r.querySelector("select").value),amount:r.querySelector("input").value})),
+    },r=>{drinkId=Number(r.id);});
+  };
+  function renderEmployees() {
+    byId("maintenance-employees").innerHTML=state.employees.filter(e=>e.storeId===store?.id).map(e=>
+      '<button type="button" class="maintenance-record '+(e.id===employeeId?'selected':'')+'" data-id="'+e.id+'"><span class="maintenance-record-name">'+escapeHtml(e.name)+'</span><span class="maintenance-record-meta">'+escapeHtml(e.loginName)+' · '+escapeHtml(loc(ROLE_ZH,e.role))+'</span></button>'
+    ).join("")||emptyRow();
+    byId("maintenance-employees").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+      if (!discard()) return;dirty=false;employeeId=Number(b.dataset.id);renderEmployees();loadEmployee();
+    });
+  }
+  function loadEmployee() {
+    const employee=state.employees.find(e=>e.id===employeeId);
+    byId("employee-record-id").textContent=employee?"#"+employee.id:say("New","新增");
+    byId("employee-name").value=employee?.name||"";byId("employee-login").value=employee?.loginName||"";
+    byId("employee-role").value=employee?.role||"staff";byId("employee-password").value="";byId("employee-password").required=!employee;
+    byId("employee-categories").innerHTML=state.categories.map(c=>'<label class="maintenance-check"><input type="checkbox" value="'+c.id+'" '+(employee?.categoryIds.includes(c.id)?'checked':'')+'><span>'+escapeHtml(c.name)+'</span></label>').join("")||emptyRow();
+  }
+  byId("new-employee").onclick=()=>{if(!discard())return;dirty=false;employeeId=null;renderEmployees();loadEmployee();};
+  byId("cancel-employee").onclick=()=>{if(discard()){dirty=false;loadEmployee();}};
+  employeeForm.onsubmit=e=>{
+    e.preventDefault();
+    save(employeeForm,{kind:"employee",id:employeeId,store_id:store.id,name:byId("employee-name").value,
+      login_name:byId("employee-login").value,role:byId("employee-role").value,password:byId("employee-password").value,
+      category_ids:[...byId("employee-categories").querySelectorAll("input:checked")].map(i=>Number(i.value)),
+    },r=>{employeeId=Number(r.id);});
+  };
+  byId("maintenance-store").onchange=()=>{
+    if (!discard()){byId("maintenance-store").value=store?.id||"";return;}
+    store=state.stores.find(s=>s.id===Number(byId("maintenance-store").value));dirty=false;employeeId=null;
+    history.replaceState(null,"","?store_id="+store.id);
+    renderSelectors();renderDrinks();loadDrink();renderEmployees();loadEmployee();
+  };
+  function baseRecords() {
+    const kind=byId("base-kind").value,select=byId("base-record"),old=select.value;
+    let records=[];
+    if (kind==="location") records=state.locations.map(l=>[l.location_id,l.name+" · "+l.location_type]);
+    if (kind==="ingredient") records=state.ingredients.map(i=>[i.id,i.name+" ("+i.unit+")"]);
+    if (kind==="category") records=state.categories.map(c=>[c.id,c.name]);
+    if (kind==="inventory") records=state.inventory.map(v=>[v.inventory_id,(state.locations.find(l=>Number(l.location_id)===Number(v.location_id))?.name||"")+" · "+v.name]);
+    select.innerHTML=option("",say("New record","新增记录"))+records.map(([id,name])=>option(id,name)).join("");
+    if (records.some(([id])=>String(id)===old)) select.value=old;
+    baseFields();
+  }
+  function field(name,label,value="",type="text",extra="") {
+    return '<div class="field"><label for="base-'+name+'">'+label+'</label><input name="'+name+'" id="base-'+name+'" type="'+type+'" value="'+escapeHtml(value)+'" '+extra+'></div>';
+  }
+  function selectField(name,label,options,value) {
+    return '<div class="field"><label for="base-'+name+'">'+label+'</label><select id="base-'+name+'" name="'+name+'">'+options.map(([id,name])=>'<option value="'+escapeHtml(id)+'" '+(String(value)===String(id)?'selected':'')+'>'+escapeHtml(name)+'</option>').join("")+'</select></div>';
+  }
+  function baseFields() {
+    const kind=byId("base-kind").value,id=byId("base-record").value;
+    baseKind=kind;baseRecord=id;
+    let html="";
+    if (kind==="location") {
+      const r=state.locations.find(r=>String(r.location_id)===id)||{};
+      html=field("name",say("Location name","地点名称"),r.name,"text",'required maxlength="100"')+
+        selectField("location_type",say("Type","类型"),[["STORE",say("Store","门店")],["CENTER",say("Transfer center","转运中心")]],r.location_type||"STORE")+
+        '<div class="maintenance-fields">'+field("grid_x","Grid X",r.grid_x??0,"number",'required step="1" min="-1000000" max="1000000"')+
+        field("grid_y","Grid Y",r.grid_y??0,"number",'required step="1" min="-1000000" max="1000000"')+'</div>'+
+        field("address",say("Address","地址"),r.address,"text",'maxlength="255"');
+    } else if (kind==="category"||kind==="ingredient") {
+      const list=kind==="category"?state.categories:state.ingredients,r=list.find(r=>String(r.id)===id)||{};
+      html=field("name",say("Name","名称"),r.name,"text",'required maxlength="100"');
+      if (kind==="ingredient") html+=field("unit",say("Unit (e.g. g, ml, kg, L)","计量单位（如 g、ml、kg、L）"),r.unit,"text",'required maxlength="16"');
+    } else {
+      const r=state.inventory.find(r=>String(r.inventory_id)===id)||{};
+      html=selectField("location_id",say("Location","地点"),state.locations.map(l=>[l.location_id,l.name]),r.location_id||store?.locationId)+
+        selectField("ingredient_id",say("Ingredient","原料"),state.ingredients.map(i=>[i.id,i.name+" ("+i.unit+")"]),r.ingredient_id)+
+        '<p class="maintenance-hint">'+say("Existing stock is adjusted by a signed delta; opening balances are only for new inventory.","已有库存填写增减量，正数增加、负数减少；期初库存只用于新建库存。")+'</p>'+
+        field("on_hand",say("Opening / current stock","期初 / 当前库存"),r.on_hand??"0","number",'step="0.001" min="0" '+(r.inventory_id?'readonly':'required'))+
+        field("adjustment",say("Adjustment (+ / −)","库存增减量"),"0","number",'step="0.001" required '+(!r.inventory_id?'readonly':''))+
+        field("capacity",say("Capacity","容量"),r.capacity??"","number",'step="0.001" min="0" required')+
+        field("reorder_point",say("Reorder point","补货点"),r.reorder_point??"0","number",'step="0.001" min="0" required')+
+        field("reserve_level",say("Reserve level","保留量"),r.reserve_level??"0","number",'step="0.001" min="0" required');
+    }
+    byId("base-fields").innerHTML=html;
+    if (kind==="inventory") {
+      const syncPair=()=>{
+        const r=state.inventory.find(v=>String(v.location_id)===byId("base-location_id").value&&String(v.ingredient_id)===byId("base-ingredient_id").value);
+        byId("base-record").value=r?.inventory_id||"";
+        baseRecord=byId("base-record").value;
+        byId("base-on_hand").value=r?.on_hand??"0";byId("base-on_hand").readOnly=!!r;
+        byId("base-adjustment").value="0";byId("base-adjustment").readOnly=!r;
+        ["capacity","reorder_point","reserve_level"].forEach(k=>byId("base-"+k).value=r?.[k]??(k==="capacity"?"":"0"));
+      };
+      byId("base-location_id").onchange=byId("base-ingredient_id").onchange=syncPair;
+      if (!id) syncPair();
+    }
+  }
+  byId("base-kind").onchange=()=>{if(!discard()){byId("base-kind").value=baseKind;return;}dirty=false;byId("base-record").value="";baseRecords();};
+  byId("base-record").onchange=()=>{if(!discard()){byId("base-record").value=baseRecord;return;}dirty=false;baseFields();};
+  byId("base-editor").onsubmit=e=>{
+    e.preventDefault();
+    const body=Object.fromEntries(new FormData(e.currentTarget));body.kind=byId("base-kind").value;
+    body.id=byId("base-record").value?Number(byId("base-record").value):null;
+    if (body.kind==="location"){body.grid_x=Number(body.grid_x);body.grid_y=Number(body.grid_y);}
+    save(e.currentTarget,body);
+  };
+  function tab(name) {
+    document.querySelectorAll("[data-maint-tab]").forEach(b=>{
+      const active=b.dataset.maintTab===name;b.classList.toggle("active",active);b.setAttribute("aria-selected",String(active));
+      byId("maintenance-"+b.dataset.maintTab).hidden=!active;
+    });
+  }
+  document.querySelectorAll("[data-maint-tab]").forEach(b=>b.onclick=()=>{
+    if(!discard())return;dirty=false;renderSelectors();loadDrink();loadEmployee();baseFields();tab(b.dataset.maintTab);
+  });
+  renderSelectors();renderDrinks();loadDrink();renderEmployees();loadEmployee();baseRecords();
+  const requested=new URLSearchParams(location.search).get("tab");
+  tab(requested==="base"||!store||!state.ingredients.length||!state.categories.length?"base":"catalog");
+}
 Object.assign(I18N.zh, {
-  maintenance_title: "菜单与员工维护", maintenance_intro: "管理各店菜单、饮品配方与员工负责的分类。",
-  maintenance_view: "查看门店", maintenance_local: "演示修改保存在当前浏览器。",
+  maintenance_title: "业务资料维护", maintenance_intro: "管理各店菜单、饮品配方与员工负责的分类。",
+  maintenance_view: "查看门店", maintenance_local: "修改将保存到数据库。",
   maintenance_catalog: "菜单与配方", maintenance_staff: "员工与分类", maintenance_drinks: "饮品",
   maintenance_add_drink: "新增饮品", maintenance_search: "搜索饮品", maintenance_edit_drink: "编辑饮品",
   maintenance_details: "饮品资料", maintenance_global: "名称、分类、描述与配方由所有门店共用。",
@@ -38,188 +237,14 @@ Object.assign(I18N.zh, {
   maintenance_recipe: "每标准杯配方", maintenance_recipe_hint: "同一种原料只添加一次，用量必须为正数，最多保留三位小数。",
   maintenance_add_ingredient: "添加原料", maintenance_discard: "放弃修改", maintenance_save_drink: "保存饮品与配方",
   maintenance_team_hint: "选择当前门店的一位员工。", maintenance_edit_staff: "编辑员工",
-  maintenance_staff_details: "员工资料", maintenance_role: "职位", maintenance_assigned: "负责的饮品分类",
+  maintenance_staff_details: "员工资料", maintenance_role: "角色", maintenance_assigned: "负责的饮品分类",
   maintenance_skills_hint: "员工可制作其负责分类中的饮品。", maintenance_save_staff: "保存员工",
   maintenance_ingredient: "原料", maintenance_amount: "用量", maintenance_remove: "移除",
   maintenance_on: "已上架", maintenance_off: "未上架", maintenance_not_offered: "尚未加入本店菜单",
   maintenance_empty: "没有匹配的饮品。", maintenance_saved: "已保存。打开或刷新门店菜单即可查看修改。",
   maintenance_staff_saved: "已保存员工资料与负责分类。", maintenance_invalid_drink: "请填写名称、分类与有效的正数售价。",
   maintenance_invalid_recipe: "请至少添加一种原料，用量须为正数，同一种原料不可重复。",
-  maintenance_invalid_employee: "请填写姓名、登录名与职位。", maintenance_duplicate_login: "此登录名已被其他员工使用。",
-  maintenance_storage_error: "浏览器未能保存修改。已保留表单内容，请重试。",
+  maintenance_invalid_employee: "请填写姓名、登录名与角色。", maintenance_duplicate_login: "此登录名已被其他员工使用。",
+  maintenance_storage_error: "未能保存修改。已保留表单内容，请重试。",
   maintenance_unsaved: "是否放弃尚未保存的修改？", maintenance_no_skills: "尚未分配分类",
-});
-
-document.addEventListener("DOMContentLoaded", () => {
-  const storeSelect = document.getElementById("maintenance-store");
-  if (!storeSelect) return;
-  const byId = id => document.getElementById(id);
-  let store = Catalog.resolveStore();
-  let drinkId = Catalog.snapshot().drinks[0].id;
-  let employeeId = null;
-  let dirty = false;
-  let recipeSequence = 0;
-  const feedback = byId("maintenance-feedback");
-  const drinkForm = byId("drink-editor");
-  const employeeForm = byId("employee-editor");
-
-  function notify(key, error = false) {
-    feedback.textContent = t(key);
-    feedback.classList.toggle("is-error", error);
-    feedback.hidden = false;
-  }
-  function discardAllowed() { return !dirty || window.confirm(t("maintenance_unsaved")); }
-  function clearState() {
-    dirty = false;
-    feedback.hidden = true;
-    document.querySelectorAll(".maintenance-editor input").forEach(input => input.setCustomValidity(""));
-  }
-  [drinkForm, employeeForm].forEach(form => form.addEventListener("input", () => { dirty = true; feedback.hidden = true; }));
-  window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
-
-  storeSelect.innerHTML = Catalog.stores.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join("");
-  byId("drink-category").innerHTML = Catalog.categories.map(c => `<option value="${c}">${loc(CATEGORY_ZH, c)}</option>`).join("");
-  byId("employee-role").innerHTML = ["Store Manager", "Barista", "Crew"].map(role => `<option value="${role}">${loc(ROLE_ZH, role)}</option>`).join("");
-
-  function renderDrinks() {
-    const state = Catalog.snapshot();
-    const keyword = byId("maintenance-search").value.trim().toLowerCase();
-    const shown = state.drinks.filter(d => `${d.name} ${loc(DRINK_ZH, d.name)} ${loc(CATEGORY_ZH, d.cat)}`.toLowerCase().includes(keyword));
-    const list = byId("maintenance-drinks");
-    list.innerHTML = shown.map(d => {
-      const offer = state.menus[store.id][d.id];
-      const status = !offer ? "maintenance_not_offered" : offer.isAvailable ? "maintenance_on" : "maintenance_off";
-      return `<button class="maintenance-record${d.id === drinkId ? " selected" : ""}" type="button" data-drink-id="${d.id}" aria-pressed="${d.id === drinkId}">
-        <span class="maintenance-record-name">${escapeHtml(loc(DRINK_ZH, d.name))}</span>
-        <span class="maintenance-record-meta">${loc(CATEGORY_ZH, d.cat)}${offer ? ` · ¥${money(offer.price)}` : ""}</span>
-        <span class="maintenance-record-status">${t(status)}</span></button>`;
-    }).join("") || `<p class="maintenance-hint">${t("maintenance_empty")}</p>`;
-    list.querySelectorAll("[data-drink-id]").forEach(button => button.addEventListener("click", () => {
-      if (!discardAllowed()) return;
-      drinkId = Number(button.dataset.drinkId);
-      clearState(); loadDrink(); renderDrinks();
-    }));
-  }
-
-  function addRecipeRow(row) {
-    const seq = ++recipeSequence;
-    const wrapper = document.createElement("div");
-    wrapper.className = "recipe-editor-row";
-    wrapper.innerHTML = `<div class="field"><label for="recipe-ing-${seq}">${t("maintenance_ingredient")}</label>
-      <select id="recipe-ing-${seq}" class="recipe-ingredient">${Catalog.ingredients.map(i => `<option value="${i.id}">${loc(ING_ZH, i.name)}</option>`).join("")}</select></div>
-      <div class="field"><label for="recipe-qty-${seq}">${t("maintenance_amount")} <span class="recipe-editor-unit"></span></label>
-      <input id="recipe-qty-${seq}" class="recipe-amount" type="number" min="0.001" max="1000" step="0.001" required></div>
-      <button class="btn btn-outline btn-sm recipe-remove" type="button">${t("maintenance_remove")}</button>`;
-    const select = wrapper.querySelector("select");
-    select.value = row.ing;
-    wrapper.querySelector("input").value = row.qty;
-    const updateUnit = () => { wrapper.querySelector(".recipe-editor-unit").textContent = `(${Catalog.ingredients.find(i => i.id === select.value).unit})`; };
-    select.addEventListener("change", updateUnit);
-    wrapper.querySelector("button").addEventListener("click", () => { wrapper.remove(); dirty = true; feedback.hidden = true; });
-    updateUnit();
-    byId("recipe-editor-rows").appendChild(wrapper);
-  }
-
-  function loadDrink() {
-    const state = Catalog.snapshot();
-    const drink = state.drinks.find(d => d.id === drinkId);
-    const offer = state.menus[store.id][drinkId];
-    byId("drink-editor-title").textContent = t(drink ? "maintenance_edit_drink" : "maintenance_add_drink");
-    byId("drink-record-id").textContent = drink ? `#${drink.id}` : "";
-    byId("drink-name").value = drink?.name || "";
-    byId("drink-category").value = drink?.cat || Catalog.categories[0];
-    byId("drink-description").value = drink?.description || "";
-    byId("drink-price").value = offer ? money(offer.price) : "15.00";
-    byId("drink-available").checked = offer?.isAvailable ?? !drink;
-    byId("recipe-editor-rows").innerHTML = "";
-    (state.recipes[drinkId] || [{ ing: Catalog.ingredients[0].id, qty: 0.2 }]).forEach(addRecipeRow);
-  }
-  byId("maintenance-search").addEventListener("input", renderDrinks);
-  byId("new-drink").addEventListener("click", () => {
-    if (!discardAllowed()) return;
-    drinkId = null; clearState(); loadDrink(); renderDrinks(); byId("drink-name").focus();
-  });
-  byId("add-recipe-row").addEventListener("click", () => {
-    const used = [...document.querySelectorAll(".recipe-ingredient")].map(select => select.value);
-    const next = Catalog.ingredients.find(i => !used.includes(i.id));
-    if (!next) { notify("maintenance_invalid_recipe", true); return; }
-    addRecipeRow({ ing: next.id, qty: 0.001 }); dirty = true; feedback.hidden = true;
-  });
-  byId("cancel-drink").addEventListener("click", () => {
-    if (!discardAllowed()) return;
-    if (!drinkId) drinkId = Catalog.snapshot().drinks[0].id;
-    clearState(); loadDrink(); renderDrinks();
-  });
-  drinkForm.addEventListener("submit", e => {
-    e.preventDefault();
-    const recipe = [...document.querySelectorAll(".recipe-editor-row")].map(row => ({
-      ing: row.querySelector("select").value, qty: Number(row.querySelector("input").value),
-    }));
-    try {
-      drinkId = Catalog.saveDrink(store.id, { id: drinkId, name: byId("drink-name").value,
-        cat: byId("drink-category").value, description: byId("drink-description").value,
-        price: Number(byId("drink-price").value), isAvailable: byId("drink-available").checked, recipe });
-      clearState(); loadDrink(); renderDrinks(); notify("maintenance_saved");
-    } catch (error) {
-      notify(["invalid_drink", "invalid_recipe"].includes(error.message) ? "maintenance_" + error.message : "maintenance_storage_error", true);
-    }
-  });
-
-  function renderEmployees() {
-    const employees = Catalog.snapshot().employees.filter(e => e.storeId === store.id);
-    if (!employees.some(e => e.id === employeeId)) employeeId = employees[0]?.id;
-    byId("maintenance-employees").innerHTML = employees.map(employee =>
-      `<button class="maintenance-record${employee.id === employeeId ? " selected" : ""}" type="button" data-employee-id="${employee.id}" aria-pressed="${employee.id === employeeId}">
-        <span class="maintenance-record-name">${escapeHtml(employee.name)}</span>
-        <span class="maintenance-record-meta">${loc(ROLE_ZH, employee.role)} · ${escapeHtml(employee.loginName)}</span>
-        <span class="maintenance-record-status">${employee.categories.map(c => loc(CATEGORY_ZH, c)).join(" · ") || t("maintenance_no_skills")}</span></button>`).join("");
-    byId("maintenance-employees").querySelectorAll("button").forEach(button => button.addEventListener("click", () => {
-      if (!discardAllowed()) return;
-      employeeId = Number(button.dataset.employeeId); clearState(); renderEmployees(); loadEmployee();
-    }));
-  }
-  function loadEmployee() {
-    const employee = Catalog.snapshot().employees.find(e => e.id === employeeId);
-    employeeForm.hidden = !employee;
-    if (!employee) return;
-    byId("employee-record-id").textContent = `#${employee.id}`;
-    byId("employee-name").value = employee.name;
-    byId("employee-login").value = employee.loginName;
-    byId("employee-role").value = employee.role;
-    byId("employee-categories").innerHTML = Catalog.categories.map(category =>
-      `<label class="maintenance-check"><input type="checkbox" value="${category}" ${employee.categories.includes(category) ? "checked" : ""}><span>${loc(CATEGORY_ZH, category)}</span></label>`).join("");
-  }
-  byId("cancel-employee").addEventListener("click", () => { if (discardAllowed()) { clearState(); loadEmployee(); } });
-  employeeForm.addEventListener("submit", e => {
-    e.preventDefault();
-    try {
-      Catalog.saveEmployee({ id: employeeId, name: byId("employee-name").value, loginName: byId("employee-login").value,
-        role: byId("employee-role").value, categories: [...byId("employee-categories").querySelectorAll("input:checked")].map(input => input.value) });
-      clearState(); renderEmployees(); loadEmployee(); notify("maintenance_staff_saved");
-    } catch (error) {
-      notify(["invalid_employee", "duplicate_login"].includes(error.message) ? "maintenance_" + error.message : "maintenance_storage_error", true);
-    }
-  });
-
-  function showStore() {
-    storeSelect.value = store.id;
-    byId("maintenance-preview").href = `admin-store-menu.html?store_id=${store.id}`;
-    window.history.replaceState(null, "", `?store_id=${store.id}`);
-    renderDrinks(); loadDrink(); renderEmployees(); loadEmployee();
-  }
-  storeSelect.addEventListener("change", () => {
-    if (!discardAllowed()) { storeSelect.value = store.id; return; }
-    store = Catalog.stores.find(s => s.id === Number(storeSelect.value));
-    clearState(); showStore();
-  });
-  document.querySelectorAll("[data-maint-tab]").forEach(button => button.addEventListener("click", () => {
-    if (!discardAllowed()) return;
-    clearState(); loadDrink(); loadEmployee();
-    document.querySelectorAll("[data-maint-tab]").forEach(tab => {
-      const active = tab === button;
-      tab.classList.toggle("active", active); tab.setAttribute("aria-selected", active);
-      byId("maintenance-" + tab.dataset.maintTab).hidden = !active;
-    });
-  }));
-  showStore();
 });
