@@ -18,7 +18,14 @@ try {
         if ($offset===false || $offset<0) throw new BusinessError('Invalid offset.');
         $result=orders_data((int)$user['id'],$offset);
     } elseif ($view==='transfers') $result=transfers_data();
-    elseif ($view==='statistics') $result=statistics_data();
+    elseif ($view==='statistics') {
+        foreach (['start','end'] as $key) {
+            if (isset($_GET[$key]) && !is_string($_GET[$key])) throw new BusinessError('Dates must be text in YYYY-MM-DD format.');
+        }
+        $start=isset($_GET['start'])&&is_string($_GET['start'])?$_GET['start']:null;
+        $end=isset($_GET['end'])&&is_string($_GET['end'])?$_GET['end']:null;
+        $result=statistics_data($start,$end);
+    }
     else {
         $id=positive_id($_GET['inventory_id']??'');
         $result=['movements'=>rows('SELECT * FROM inventory_movement WHERE inventory_id=? ORDER BY movement_id DESC LIMIT 100',[$id]),'limit'=>100];

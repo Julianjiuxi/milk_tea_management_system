@@ -112,6 +112,8 @@ const I18N = {
     tr_note: "7-day received <strong>{qty} {unit}</strong> · avg time <strong>{time} min</strong>",
     th_day: "Day",
     th_time: "Time",
+    stats_from: "From",
+    stats_to: "To",
 
     // 管理·转运
     title_replenishment: "Replenishment",
@@ -295,6 +297,8 @@ const I18N = {
     tr_note: "7 天签收 <strong>{qty} {unit}</strong> · 平均用时 <strong>{time} 分钟</strong>",
     th_day: "日期",
     th_time: "用时",
+    stats_from: "起始",
+    stats_to: "截止",
 
     // 管理·转运
     title_replenishment: "补货",

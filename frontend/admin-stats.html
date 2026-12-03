@@ -10,44 +10,69 @@
   <!-- 返回管理员主页 -->
   <a class="back-link" href="admin.html">&larr; <span data-i18n="back">Back</span></a>
 
-  <main class="page-wrap wide">
+  <main class="page-wrap wide stats-page">
     <h2 class="page-title" data-i18n="title_statistics">Statistics</h2>
+    <p class="maintenance-hint" data-i18n="stats_intro">Sales, ingredients and replenishment, in one view.</p>
+
+    <!-- 统计区间：默认最近一年，可手动调整，对所有面板生效 -->
+    <form id="stats-range-form" class="filter-row stats-range">
+      <label class="stats-range-field"><span data-i18n="stats_from">From</span><input id="stats-start" type="date" min="1000-01-01" max="9999-12-30" required disabled></label>
+      <label class="stats-range-field"><span data-i18n="stats_to">To</span><input id="stats-end" type="date" min="1000-01-01" max="9999-12-30" required disabled></label>
+      <button id="stats-apply" class="btn btn-solid" type="submit" data-i18n="stats_apply" disabled>Apply dates</button>
+      <label class="stats-range-field stats-grain"><span data-i18n="stats_group">Group by</span><select id="stats-grain" disabled>
+        <option value="auto" data-i18n="stats_auto">Auto</option>
+        <option value="day" data-i18n="stats_day">Day</option>
+        <option value="week" data-i18n="stats_week">Week</option>
+        <option value="month" data-i18n="stats_month">Month</option>
+      </select></label>
+    </form>
+    <p id="stats-status" class="stats-status" role="status" aria-live="polite" data-i18n="stats_loading">Loading statistics…</p>
+    <p id="stats-period" class="maintenance-hint"></p>
+    <div id="stats-summary" class="stats-summary" aria-label="Sales overview"></div>
+    <p id="stats-coverage" class="maintenance-hint"></p>
 
     <!-- 三个面板切换按钮 -->
     <div class="stats-tabs">
-      <button class="stats-tab active" data-panel="ingredient" type="button" data-i18n="tab_ingredient">Ingredient Status</button>
-      <button class="stats-tab" data-panel="sales" type="button" data-i18n="tab_sales">Sales</button>
-      <button class="stats-tab" data-panel="transfer" type="button" data-i18n="tab_transfer">Transfer</button>
+      <button class="stats-tab active" data-panel="sales" type="button" aria-pressed="true" data-i18n="tab_sales" disabled>Sales</button>
+      <button class="stats-tab" data-panel="ingredient" type="button" aria-pressed="false" data-i18n="tab_ingredient" disabled>Ingredient Status</button>
+      <button class="stats-tab" data-panel="transfer" type="button" aria-pressed="false" data-i18n="tab_transfer" disabled>Transfer</button>
     </div>
 
-    <!-- 面板一：原料情况（按原料 / 店铺筛选，展示 7 天库存变化） -->
-    <section class="stats-panel" id="panel-ingredient">
+    <!-- 面板一：原料情况（按原料 / 店铺筛选，展示所选区间的库存净变动） -->
+    <section class="stats-panel hidden" id="panel-ingredient">
       <div class="filter-row">
-        <select id="ing-filter-ing"></select>
-        <select id="ing-filter-store"></select>
+        <label class="stats-range-field"><span data-i18n="stats_ingredient">Ingredient</span><select id="ing-filter-ing" disabled></select></label>
+        <label class="stats-range-field"><span data-i18n="stats_location">Location</span><select id="ing-filter-store" disabled></select></label>
       </div>
+      <div id="ing-charts" class="stats-chart-grid"></div>
       <div id="ing-result"></div>
     </section>
 
-    <!-- 面板二：销量（按种类 / 饮品 / 店铺筛选，展示 7 天日均销量） -->
-    <section class="stats-panel hidden" id="panel-sales">
+    <!-- 面板二：销量（按种类 / 饮品 / 店铺筛选，展示所选区间的日销量） -->
+    <section class="stats-panel" id="panel-sales">
       <div class="filter-row">
-        <select id="sales-dim">
+        <label class="stats-range-field"><span data-i18n="stats_dimension">Compare</span><select id="sales-dim" disabled>
           <option value="drink" data-i18n="dim_drink">By drink</option>
           <option value="category" data-i18n="dim_category">By category</option>
           <option value="store" data-i18n="dim_store">By store</option>
-        </select>
-        <select id="sales-target"></select>
+        </select></label>
+        <label class="stats-range-field"><span data-i18n="stats_target">Selection</span><select id="sales-target" disabled></select></label>
+        <label class="stats-range-field"><span data-i18n="stats_metric">Metric</span><select id="sales-metric" disabled>
+          <option value="cups" data-i18n="th_cups">Cups</option>
+          <option value="revenue" data-i18n="stats_revenue">Revenue (¥)</option>
+        </select></label>
       </div>
+      <div id="sales-charts" class="stats-chart-grid"></div>
       <div id="sales-result"></div>
     </section>
 
-    <!-- 面板三：转运（按店铺 / 原料筛选，展示 7 天签收数量与运输时间） -->
+    <!-- 面板三：转运（按店铺 / 原料筛选，展示所选区间的签收数量与运输时间） -->
     <section class="stats-panel hidden" id="panel-transfer">
       <div class="filter-row">
-        <select id="tr-store"></select>
-        <select id="tr-ing"></select>
+        <label class="stats-range-field"><span data-i18n="stats_destination">Destination</span><select id="tr-store" disabled></select></label>
+        <label class="stats-range-field"><span data-i18n="stats_ingredient">Ingredient</span><select id="tr-ing" disabled></select></label>
       </div>
+      <div id="tr-charts" class="stats-chart-grid"></div>
       <div id="tr-result"></div>
     </section>
   </main>
@@ -55,5 +80,6 @@
   <script src="assets/js/catalog.js"></script>
   <script src="assets/js/main.js"></script>
   <script src="assets/js/live.js"></script>
+  <script src="assets/js/statistics.js"></script>
 </body>
 </html>

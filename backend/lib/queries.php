@@ -58,24 +58,69 @@ function transfers_data(): array {
         'request_total'=>(int)row('SELECT COUNT(*) AS n FROM replenishment_request')['n'],
         'transfer_total'=>(int)row('SELECT COUNT(*) AS n FROM transfer')['n']];
 }
-function statistics_data(): array {
-    return [
-        'period'=>row('SELECT DATE(CURRENT_DATE - INTERVAL 6 DAY) AS start_date,CURRENT_DATE AS end_date'),
-        'sales'=>rows("SELECT DATE(o.ordered_at) AS day,o.store_id,d.drink_id,d.category_id,
+function statistics_date(?string $value): ?string {
+    if ($value === null || $value === '') return null;
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value)) throw new BusinessError('Dates must use the YYYY-MM-DD format.');
+    [$year, $month, $day] = array_map('intval', explode('-', $value));
+    if (!checkdate($month, $day, $year)) throw new BusinessError('Invalid calendar date.');
+    return $value;
+}
+function statistics_data(?string $start = null, ?string $end = null): array {
+    // Default window is the last year; the admin page overrides it through the date selectors.
+    $defaults = row('SELECT DATE(CURRENT_DATE - INTERVAL 1 YEAR) AS start_date,CURRENT_DATE AS end_date');
+    $start = statistics_date($start) ?? $defaults['start_date'];
+    $end = statistics_date($end) ?? $defaults['end_date'];
+    if ($start > $end) [$start, $end] = [$end, $start];
+    $range = [$start, $end];
+    $sales=rows("SELECT DATE(o.ordered_at) AS day,o.store_id,d.drink_id,d.category_id,
             SUM(oi.quantity) AS cups,SUM(oi.quantity*oi.unit_price) AS revenue
             FROM sales_order o JOIN order_item oi ON oi.order_id=o.order_id JOIN drink d ON d.drink_id=oi.drink_id
-            WHERE o.ordered_at>=CURRENT_DATE - INTERVAL 6 DAY AND o.ordered_at<CURRENT_DATE + INTERVAL 1 DAY
-            GROUP BY DATE(o.ordered_at),o.store_id,d.drink_id,d.category_id ORDER BY day"),
+            WHERE o.ordered_at>=? AND o.ordered_at<DATE_ADD(?,INTERVAL 1 DAY)
+            GROUP BY DATE(o.ordered_at),o.store_id,d.drink_id,d.category_id ORDER BY day", $range);
+    // Count orders before joining their lines; a multi-drink order is still one order.
+    $orders=row('SELECT COUNT(*) AS orders,MIN(DATE(ordered_at)) AS first_order_date,
+        MAX(DATE(ordered_at)) AS last_order_date FROM sales_order
+        WHERE ordered_at>=? AND ordered_at<DATE_ADD(?,INTERVAL 1 DAY)', $range);
+    $cents=array_sum(array_map(fn($s)=>fixed_units($s['revenue'],2),$sales));
+    return [
+        'period'=>['start_date'=>$start,'end_date'=>$end],
+        'summary'=>[
+            'orders'=>(int)$orders['orders'],'cups'=>(int)array_sum(array_column($sales,'cups')),
+            'revenue'=>decimal_value($cents,2),
+            'average_order_value'=>$orders['orders'] ? number_format($cents/100/(int)$orders['orders'],2,'.','') : null,
+            'first_order_date'=>$orders['first_order_date'],'last_order_date'=>$orders['last_order_date'],
+        ],
+        'sales'=>$sales,
+        // Historical opening balance is separate from the current physical stock.
+        'inventory'=>rows("SELECT v.*,i.name,i.unit,
+            COALESCE((SELECT SUM(m.quantity_delta) FROM inventory_movement m
+                WHERE m.inventory_id=v.inventory_id AND m.occurred_at<?),0) AS opening_balance,
+            COALESCE((SELECT SUM(ti.quantity) FROM transfer_item ti JOIN transfer t ON t.transfer_id=ti.transfer_id
+                JOIN replenishment_request r ON r.request_id=ti.request_id
+                WHERE r.inventory_id=v.inventory_id AND t.status='IN_TRANSIT'),0) AS in_transit
+            FROM inventory v JOIN ingredient i ON i.ingredient_id=v.ingredient_id ORDER BY v.inventory_id",[$start]),
         'movements'=>rows("SELECT DATE(m.occurred_at) AS day,v.location_id,v.ingredient_id,
-            SUM(m.quantity_delta) AS delta
+            SUM(m.quantity_delta) AS delta,
+            -SUM(CASE WHEN m.movement_type='CONSUMPTION' THEN m.quantity_delta ELSE 0 END) AS consumption,
+            SUM(CASE WHEN m.movement_type='RECEIPT' THEN m.quantity_delta ELSE 0 END) AS receipt,
+            -SUM(CASE WHEN m.movement_type='DISPATCH' THEN m.quantity_delta ELSE 0 END) AS dispatch,
+            SUM(CASE WHEN m.movement_type='OPENING' THEN m.quantity_delta ELSE 0 END) AS opening,
+            SUM(CASE WHEN m.movement_type='ADJUSTMENT' THEN m.quantity_delta ELSE 0 END) AS adjustment
             FROM inventory_movement m JOIN inventory v ON v.inventory_id=m.inventory_id
-            WHERE m.occurred_at>=CURRENT_DATE - INTERVAL 6 DAY AND m.occurred_at<CURRENT_DATE + INTERVAL 1 DAY
-            GROUP BY DATE(m.occurred_at),v.location_id,v.ingredient_id ORDER BY day"),
-        'transfers'=>rows("SELECT DATE(t.received_at) AS day,t.destination_location_id,v.ingredient_id,
-            SUM(ti.quantity) AS quantity,AVG(TIMESTAMPDIFF(SECOND,t.dispatched_at,t.received_at))/60 AS minutes
-            FROM transfer t JOIN transfer_item ti ON ti.transfer_id=t.transfer_id
-            JOIN replenishment_request r ON r.request_id=ti.request_id JOIN inventory v ON v.inventory_id=r.inventory_id
-            WHERE t.status='RECEIVED' AND t.received_at>=CURRENT_DATE - INTERVAL 6 DAY AND t.received_at<CURRENT_DATE + INTERVAL 1 DAY
-            GROUP BY DATE(t.received_at),t.destination_location_id,v.ingredient_id ORDER BY day")
+            WHERE m.occurred_at>=? AND m.occurred_at<DATE_ADD(?,INTERVAL 1 DAY)
+            GROUP BY DATE(m.occurred_at),v.location_id,v.ingredient_id ORDER BY day", $range),
+        // A batch can contain multiple lines for the same ingredient. Count its time once.
+        // Preserve numerator and denominator so week/month means are weighted correctly.
+        'transfers'=>rows("SELECT b.day,b.destination_location_id,b.ingredient_id,SUM(b.quantity) AS quantity,
+            COUNT(*) AS transfer_count,SUM(b.minutes) AS total_minutes,AVG(b.minutes) AS minutes
+            FROM (SELECT DATE(t.received_at) AS day,t.destination_location_id,v.ingredient_id,t.transfer_id,
+                SUM(ti.quantity) AS quantity,
+                TIMESTAMPDIFF(MICROSECOND,t.dispatched_at,t.received_at)/60000000.0 AS minutes
+                FROM transfer t JOIN transfer_item ti ON ti.transfer_id=t.transfer_id
+                JOIN replenishment_request r ON r.request_id=ti.request_id JOIN inventory v ON v.inventory_id=r.inventory_id
+                WHERE t.status='RECEIVED' AND t.received_at>=? AND t.received_at<DATE_ADD(?,INTERVAL 1 DAY)
+                GROUP BY t.transfer_id,DATE(t.received_at),t.destination_location_id,v.ingredient_id,
+                    t.dispatched_at,t.received_at) b
+            GROUP BY b.day,b.destination_location_id,b.ingredient_id ORDER BY b.day", $range)
     ];
 }

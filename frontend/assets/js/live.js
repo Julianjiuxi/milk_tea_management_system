@@ -270,45 +270,6 @@ async function initAdminTransfer() {
   }
   await load();
 }
-async function initAdminStats() {
-  if (!byId("ing-result")) return;
-  const data=await DataAPI.get("statistics"), state=Catalog.snapshot();
-  document.querySelectorAll(".stats-tabs [data-panel]").forEach(b=>b.onclick=()=>{
-    document.querySelectorAll(".stats-tabs [data-panel]").forEach(x=>x.classList.toggle("active",b===x));
-    ["ingredient","sales","transfer"].forEach(id=>byId("panel-"+id).classList.toggle("hidden",id!==b.dataset.panel));
-  });
-  const locationOptions=state.locations.map(l=>option(l.location_id,l.name)).join("");
-  const ingredientOptions=state.ingredients.map(i=>option(i.id,i.name+" ("+i.unit+")")).join("");
-  byId("ing-filter-store").innerHTML=byId("tr-store").innerHTML=locationOptions;
-  byId("ing-filter-ing").innerHTML=byId("tr-ing").innerHTML=ingredientOptions;
-  const note=document.createElement("p");note.className="maintenance-hint";note.textContent=data.period.start_date+" – "+data.period.end_date+" · "+say("Database records; no synthetic history. Ingredient units are kept separate.","数据库业务记录；没有补造历史数据，各种原料按自身单位统计。");document.querySelector(".stats-tabs").after(note);
-  function ingredient() {
-    const loc=byId("ing-filter-store").value,ing=byId("ing-filter-ing").value;
-    const inv=state.inventory.find(v=>String(v.location_id)===loc&&String(v.ingredient_id)===ing);
-    const rows=data.movements.filter(v=>String(v.location_id)===loc&&String(v.ingredient_id)===ing);
-    byId("ing-result").innerHTML=(inv?'<p>'+say("Current stock / capacity / incoming: ","当前库存 / 容量 / 在途：")+inv.on_hand+" / "+(inv.capacity===null?say("Unlimited","无上限"):inv.capacity)+" / "+inv.in_transit+" "+escapeHtml(inv.unit)+'</p>':emptyRow())+renderTable([say("Date","日期"),say("Net stock movement","库存净变动")],rows.map(r=>[r.day,r.delta]));
-  }
-  function salesOptions() {
-    const dim=byId("sales-dim").value;
-    const choices=dim==="store"?state.stores:dim==="category"?state.categories:state.drinks;
-    byId("sales-target").innerHTML=choices.map(c=>option(c.id,c.name)).join("");sales();
-  }
-  function sales() {
-    const dim=byId("sales-dim").value,id=byId("sales-target").value,group={};
-    for (const row of data.sales.filter(r=>String(r[dim+"_id"])===id)) {
-      group[row.day] ||= {cups:0,cents:0}; group[row.day].cups+=Number(row.cups);group[row.day].cents+=Math.round(Number(row.revenue)*100);
-    }
-    byId("sales-result").innerHTML=Object.keys(group).length?renderTable([say("Date","日期"),say("Cups","杯数"),say("Revenue (¥)","销售额（元）")],Object.entries(group).map(([day,v])=>[day,v.cups,money(v.cents/100)])):emptyRow();
-  }
-  function transfer() {
-    const rows=data.transfers.filter(r=>String(r.destination_location_id)===byId("tr-store").value&&String(r.ingredient_id)===byId("tr-ing").value);
-    byId("tr-result").innerHTML=rows.length?renderTable([say("Date","日期"),say("Received quantity","签收数量"),say("Mean transit minutes","平均运输分钟")],rows.map(r=>[r.day,r.quantity,Number(r.minutes).toFixed(2)])):emptyRow();
-  }
-  ["ing-filter-store","ing-filter-ing"].forEach(id=>byId(id).onchange=ingredient);
-  ["tr-store","tr-ing"].forEach(id=>byId(id).onchange=transfer);
-  byId("sales-dim").onchange=salesOptions;byId("sales-target").onchange=sales;
-  ingredient();salesOptions();transfer();
-}
 document.addEventListener("DOMContentLoaded", async()=>{
   applyI18n();mountLangToggle();initAuth();initAdminLogin();initLogout();
   const timing=document.createElement("p");timing.className="api-timing";timing.setAttribute("aria-live","polite");document.body.append(timing);
@@ -317,7 +278,8 @@ document.addEventListener("DOMContentLoaded", async()=>{
   try {
     if (document.querySelector("#store-list,#menu-list,#admin-store-list,#admin-menu-list,#maintenance-store,#ing-result")) await Catalog.refresh();
     initStores();initMenu();initAdminStoreMenu();
-    await initOrders();await initAdminTransfer();await initAdminStats();
+    await initOrders();await initAdminTransfer();
+    if (typeof initAdminStats==="function") await initAdminStats();
     if (typeof initMaintenance==="function") await initMaintenance();
   } catch(error) {showError(error);}
 });
