@@ -1,0 +1,14 @@
+{
+  "scope": "All 17 table row-content fingerprints match the captured pre-deployment data.",
+  "date": "2026-12-03",
+  "databases": [
+    {
+      "database": "milk_tea_ms",
+      "business_rows_unchanged": true
+    },
+    {
+      "database": "milk_tea_sim_20261203",
+      "business_rows_unchanged": true
+    }
+  ]
+}

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 date_default_timezone_set('Asia/Shanghai');
 require_once __DIR__ . '/business.php';
+require_once __DIR__ . '/deployment.php';
 $GLOBALS['request_started_at'] = microtime(true);
 if (PHP_SAPI !== 'cli') {
     ini_set('display_errors', '0');

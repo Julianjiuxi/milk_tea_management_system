@@ -30,7 +30,7 @@
 | 约束与范式 | 满足外键约束，达到 3NF 或 BCNF                  |
 | 性能    | 页面显示查询耗时；单条插入 < 1s，删除或查询 < 2s         |
 
-> 独立生成库、单条操作性能和优化后的 SQL 重导入已验收。关系模式、FD 与 BCNF 逻辑分解已完成；按确认的交付选择保留 17 张物理表并明确冗余，不宣称物理表全部 BCNF/3NF。最终 Apache 部署待完成。详见 [部署前验收](docs/deployment-readiness.md)、[性能报告](docs/performance-report.md) 和 [范式论证](docs/BCNF-rec.md)。
+> 独立生成库、单条操作性能和优化后的 SQL 重导入已验收。关系模式、FD 与 BCNF 逻辑分解已完成；按确认的交付选择保留 17 张物理表并明确冗余，不宣称物理表全部 BCNF/3NF。Apache 双库部署已完成，见 [部署说明](docs/apache-deployment.md)。详见 [部署前验收](docs/deployment-readiness.md)、[性能报告](docs/performance-report.md) 和 [范式论证](docs/BCNF-rec.md)。
 
 ### 1.3 基础交付范围
 
@@ -322,37 +322,49 @@ return [
 
 MySQL/MariaDB DDL 不能整体回滚。请保留备份；如中途失败，先在另一个空库导入备份检查，再处理原库。备份含账号哈希，不提交 Git、不公开下载。启动网页不会自动执行迁移。
 
-### 7.4 访问主系统
+### 7.4 Apache 双库访问（已部署）
 
-本地开发，在项目根目录运行：
+在 XAMPP 启动 Apache 和 MySQL，即可同时使用：
 
-```
-& "D:\xampp\php\php.exe" -S 127.0.0.1:8000 -t . backend/router.php
-```
+| 用途 | 地址 | 数据库 |
+|---|---|---|
+| 基础系统：注册、下单、维护与调拨 | [http://127.0.0.1:8080/](http://127.0.0.1:8080/) | `milk_tea_ms` |
+| 历史演示：登录、查询与图表，只读 | [http://127.0.0.1:8081/](http://127.0.0.1:8081/) | `milk_tea_sim_20261203` |
 
-访问 `http://127.0.0.1:8000/frontend/index.html`。使用这个路由器只开放前端和 API，屏蔽配置、迁移脚本、SQL、测试和备份。
+**并行演示两个库（基础库 + 演示库）**：当前由同一个 Apache 的两个 VirtualHost 分别设置 `DB_NAME`，PHP 按当前请求读取，优先于 `database.local.php` 和默认值。共用源码，数据库和登录会话隔离；无需反复修改本地配置或启动两个 PHP 进程。
 
-课程部署使用 XAMPP Apache：完整项目放入 htdocs，或配置 Alias/VirtualHost；启用 mod\_rewrite，允许项目 .htaccess。访问 `/milk_tea_management_system/frontend/index.html`。前端与 API 必须保持同源和相对目录。PHP 内置服务器仅供开发。
+两入口只监听本机 127.0.0.1。8080 保留正常写入；8081 通过 `APP_READ_ONLY=1` 拒绝注册、下单、维护、发货、签收和取消请求，保留登录和查询。页面有明确环境标识。管理员账号和密码均沿用各库已有设置。部署前后基础库仍为 5 笔订单、演示库为 50,000 笔，业务数据未被改写。
 
-**并行演示两个库（基础库 + 演示库）**：库名由 `DB_NAME` 环境变量在启动时决定，它优先于 `database.local.php` 与默认库名（见 7.1）。`database.local.php` 一次只能指向一个库，无法同时演示两库，因此要开两个 PHP 内置服务器进程，各自通过 `DB_NAME` 指向不同库、使用不同端口。
+配置、备份、日志、可重复安装脚本与验收结果见 [Apache 部署说明](docs/apache-deployment.md)。重新安装配置：
 
-终端一（基础库，库基本为空，用于演示增删改查等功能）：
+~~~powershell
+.\deploy\apache\install.ps1
+.\deploy\apache\install.ps1 -Apply
+~~~
 
-```powershell
+脚本默认只预览，Apply 会先备份并安装，通过语法检查后在 XAMPP 重启 Apache。它不创建数据库、不清空数据。原有 80/443 和 8001 开发服务保留。
+
+#### 开发备用：两个 PHP 内置服务器
+
+以下仍用于本地开发，8000/8001 与正式 Apache 的 8080/8081 分开。PHP 内置服务器按进程读取启动终端的环境变量：
+
+终端一：
+
+~~~powershell
 $env:DB_NAME = "milk_tea_ms"
 & "D:\xampp\php\php.exe" -S 127.0.0.1:8000 -t . backend/router.php
-```
+~~~
 
-终端二（演示库，展示历史数据并满足课程数据量要求，如 7.6 节生成的 `milk_tea_sim_20261203`）：
+终端二：
 
-```powershell
+~~~powershell
 $env:DB_NAME = "milk_tea_sim_20261203"
 & "D:\xampp\php\php.exe" -S 127.0.0.1:8001 -t . backend/router.php
-```
+~~~
 
-分别访问 `http://127.0.0.1:8000/frontend/index.html`（基础库）与 `http://127.0.0.1:8001/frontend/index.html`（演示库）。两个进程各自继承所在终端的 `DB_NAME`，互不影响；端口必须不同。演示完关掉进程，或在任一终端改回库名即可，不需改动任何已跟踪文件。
+访问对应端口的 `/frontend/index.html`；端口不同、进程各自继承 DB_NAME。路由器只开放前端与 API。原 8001 进程不自动继承 Apache 的只读设置；需要保护历史基线时请使用正式 8081 入口，或启动开发服务器前显式设置 `APP_READ_ONLY=1`。
 
-演示库注意事项：库内时间戳是虚拟时间（如 2026 年 1–3 月）。统计页默认最近一年，也可选择起止日期后点击“应用日期”查看历史图表。页面标注所选区间内实际订单的首末日期；其他日期的零值只表示没有业务记录，不能解释为已模拟全年营业。演示库建议只读使用，避免写入破坏可复现基线。
+演示库使用 2026 年 1–3 月的虚拟业务时间。统计页默认最近一年，也可显式选择日期。空白日期的零值只表示无记录，不能解释为已模拟全年营业。
 
 ### 7.5 从空数据开始
 
@@ -493,7 +505,7 @@ $env:DB_NAME = "milk_tea_locks_test"
 
 它验证其他门店不受无关地点锁阻塞、并发签收只入库一次、并发发货不超分配。索引迁移回归用独立库 `DB_NAME=milk_tea_indexes_test` 运行 `tests/performance_migration.php`。
 
-完整规模的分页、规范化恢复前提、查询等价和性能复测命令统一收录在 [性能报告](docs/performance-report.md#6-升级与复现)；原始证据见 [evidence 索引](docs/evidence/README.md)。这些结果不替代 Apache 最终部署验收。
+完整规模的分页、规范化恢复前提、查询等价和性能复测命令统一收录在 [性能报告](docs/performance-report.md#6-升级与复现)；原始证据见 [evidence 索引](docs/evidence/README.md)。Apache 环境的独立验收结果见 [部署说明](docs/apache-deployment.md)。
 
 统计专项检查覆盖毫秒日期边界、多明细订单计数、历史期初/期末余额、拆分批次的运输时长、空数据、日历分组以及日期请求乱序、筛选保留和失败恢复：
 
@@ -560,7 +572,7 @@ Remove-Item Env:DB_PORT -ErrorAction SilentlyContinue
 - [x] 完整规模生成结果验收：583,552 行，17 表平均 34,326.59，订单明细/库存流水各 > 50,000，SQL 重导入逐表一致
 - [x] 大数据条件下插入、查询、删除性能证据与索引优化
 - [x] 大目录服务端分页、完整历史筛选与更细粒度锁
-- [ ] XAMPP Apache 最终部署验收与报告
+- [x] XAMPP Apache 双库部署、只读演示入口与最终部署验收报告
 - [ ] 可选：在线交互仿真、LP 优化、网格动画（离线事件生成已实现）
 
-本轮三项收尾已归档到 [部署前验收](docs/deployment-readiness.md)。大列表和完整历史按服务端页码访问，小型下拉字典仍整体加载；地点级业务锁已缩小范围，主数据维护保留全地点保护。下一步完成 Apache 部署、部署环境复测及课程最终报告。仿真配置、种子、事件堆和优化器状态不进入业务表。
+本轮三项收尾已归档到 [部署前验收](docs/deployment-readiness.md)。大列表和完整历史按服务端页码访问，小型下拉字典仍整体加载；地点级业务锁已缩小范围，主数据维护保留全地点保护。Apache 部署与复测已完成，可据现有材料汇总课程最终报告和演示。仿真配置、种子、事件堆和优化器状态不进入业务表。

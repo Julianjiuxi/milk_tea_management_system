@@ -20,6 +20,7 @@ app_session_start();
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     json_fail('Method not allowed.', 405);
 }
+require_writable_application();
 
 // 兼容 JSON body 与传统表单提交
 $raw  = file_get_contents('php://input');

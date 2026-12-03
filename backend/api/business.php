@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../lib/bootstrap.php';
 require_once __DIR__ . '/../lib/queries.php';
 $body=json_body();
+require_writable_application();
 $action=$body['action']??'';
 $user=require_user($action==='checkout'?'customer':'admin');
 session_write_close();

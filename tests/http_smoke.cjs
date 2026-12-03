@@ -9,13 +9,13 @@ async function request(path, body, cookie) {
   });
   const text=await response.text();
   let data; try {data=JSON.parse(text);} catch {data=text;}
-  return {status:response.status,data,cookie:response.headers.get("set-cookie")?.split(";")[0]};
+  return {status:response.status,data,cookie:response.headers.getSetCookie().at(-1)?.split(";")[0]};
 }
 (async()=>{
   assert.equal((await request("/frontend/index.html")).status,200);
   assert.equal((await request("/backend/api/data.php")).status,401);
   for (const path of ["/backend/scripts/setup.php","/backend/config/database.php","/sql/01_schema.sql","/.git/config","/tmp/legacy-backup.sql","/sim/config.php","/sim/runs/test/dataset.sql"]) {
-    assert.equal((await request(path)).status,404);
+    assert.ok([403,404].includes((await request(path)).status), 'private path must be denied: '+path);
   }
   const admin=await request("/backend/api/admin_login.php",{login_name:"test-admin",password:"test-password"});
   assert.equal(admin.status,200); assert.equal(admin.data.user.role,"admin");

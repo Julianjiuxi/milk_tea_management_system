@@ -7,7 +7,7 @@ async function request(query,cookie){
 }
 function summary(v){const s=[...v].sort((a,b)=>a-b);return {samples_ms:v,median_ms:(s[4]+s[5])/2,p95_ms:s[9],max_ms:s[9]};}
 (async()=>{
-  const login=await fetch(base+'/backend/api/admin_login.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({login_name:'performance-test-admin',password:'performance-test-password'})});assert.equal(login.status,200);const cookie=login.headers.get('set-cookie').split(';')[0];
+  const login=await fetch(base+'/backend/api/admin_login.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({login_name:'performance-test-admin',password:'performance-test-password'})});assert.equal(login.status,200);const cookie=login.headers.getSetCookie().at(-1).split(';')[0];
   const cases={year_statistics:{view:'statistics',start:'2026-01-01',end:'2026-12-31'},filtered_history:{view:'transfers',request_start:'2026-01-01',request_end:'2026-01-07',request_status:'FULFILLED',transfer_page:1000000000},customer_directory_last:{view:'directory',kind:'customers',page:1000000000},movement_history:{view:'movements',inventory_id:1,page:1000000000}};
   const result={base,timestamp:new Date().toISOString(),samples:10,includes:'HTTP headers, authentication, snapshot, queries, JSON transfer and complete body consumption; loopback only',cases:{}};
   for(const [name,query] of Object.entries(cases)){

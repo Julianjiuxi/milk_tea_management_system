@@ -20,6 +20,10 @@
 | migration-final-audit.json | 两份升级备份校验、主库重试前后 INSERT 内容一致，以及三库最终无待升级项 |
 | release-import.json | 新发布 SQL 重导入、16 项业务规则、逐表内容摘要 |
 | performance-cleanup.json | 性能实验和临时管理员清理后，原数据全部恢复 |
-| source-manifest.json | 验收代码文件摘要，便于与后续修改区分 |
+| source-manifest.json | 前一轮性能验收代码摘要；Apache 部署后的代码另见下面的新摘要 |
+| apache-deployment.json | 正式 Apache 双库入口、权限/会话隔离、只读保护和 HTTP 统计计时 |
+| apache-workflows.json | 隔离 Apache 入口的注册、维护、库存与调拨写入闭环 |
+| apache-data-integrity.json | 部署前后正式双库全部表内容摘要核对 |
+| apache-source-manifest.json | Apache 部署验收时的源码摘要 |
 
 JSON 中绝对路径指向本机产物；SQL、备份、密码哈希与运行日志不提交 Git。基线报告保留采集进程的原时区偏移，比较耗时不依赖墙上时间；不改写原始样本时间戳。报告中的“最大值”只代表已采样值，不是数学上界。

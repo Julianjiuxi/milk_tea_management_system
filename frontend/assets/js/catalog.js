@@ -19,6 +19,7 @@ const DataAPI = {
     return data;
   },
   get(view, params = {}) { return this.request("data.php?" + new URLSearchParams({ view, ...params })); },
+  getDeployment() { return this.request("deployment.php"); },
   write(action, body = {}) { return this.request("business.php", { action, ...body }); },
 };
 const Catalog = (() => {

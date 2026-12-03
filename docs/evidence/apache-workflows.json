@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-03",
+  "test_databases": [
+    "milk_tea_apache_base_test",
+    "milk_tea_apache_demo_test"
+  ],
+  "checks": {
+    "HTTP master record creation": true,
+    "HTTP master record editing": true,
+    "HTTP stock adjustment": true,
+    "HTTP dispatch": true,
+    "HTTP receipt before ETA": true,
+    "HTTP duplicate receipt rejected": true,
+    "HTTP receipt credits exact quantity": true,
+    "HTTP customer registration": true,
+    "HTTP registered customer login": true,
+    "HTTP readonly administrator login": true,
+    "HTTP readonly maintenance rejected": true
+  }
+}

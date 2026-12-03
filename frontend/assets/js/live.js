@@ -61,6 +61,19 @@ function showError(error) {
   }
   box.textContent = error.message || String(error);
 }
+async function mountDeploymentNotice() {
+  const {deployment}=await DataAPI.getDeployment();
+  if(!deployment?.instance && !deployment?.read_only)return;
+  const note=document.createElement('aside');note.className='deployment-notice';note.setAttribute('aria-label',say('System environment','系统环境'));
+  const title=document.createElement('strong');
+  title.textContent=deployment.read_only?say('Historical demo · Read only','历史演示 · 只读'):say('Base system · Business editing','基础系统 · 可操作');
+  note.append(title);
+  if(deployment.read_only){
+    const text=document.createElement('span');text.textContent=say('Browse recorded data. Place orders and make changes in the base system.','查看历史数据；下单和修改请进入基础系统。');note.append(text);
+    if(deployment.base_url){const link=document.createElement('a');link.href=deployment.base_url;link.textContent=say('Open base system','进入基础系统');note.append(link);}
+  }
+  (document.querySelector('main')||document.body).prepend(note);
+}
 async function busy(button, work) {
   if (button.disabled) return;
   button.disabled = true;
@@ -342,6 +355,7 @@ async function initAdminTransfer() {
 }
 document.addEventListener("DOMContentLoaded", async()=>{
   applyI18n();mountLangToggle();initAuth();initAdminLogin();initLogout();
+  mountDeploymentNotice().catch(showError);
   const timing=document.createElement("p");timing.className="api-timing";timing.setAttribute("aria-live","polite");document.body.append(timing);
   document.addEventListener("api-timing",e=>{timing.textContent=say("SQL time: ","SQL 耗时：")+e.detail.query+" ms · "+say("Server processing: ","服务端处理耗时：")+e.detail.elapsed+" ms · "+say("HTTP round trip: ","请求往返：")+e.detail.roundtrip+" ms";});
   if (!await guardPages()) return;
