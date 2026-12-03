@@ -1,10 +1,10 @@
 # 连锁饮品店销售与补货管理系统
 
-> COMP3013 26F · 第 11 组 · V4 项目描述与 ER 模型说明
+> COMP3013 26F · 第 11 组 · 项目描述、定稿 ER 与数据库实现
 
 面向模拟的连锁饮品店，将顾客购买、饮品配方、原料消耗，以及门店与转运中心之间的补货关联起来。目标是保持业务记录一致，并支持用户查询当前运营状态。饮品消费贴近日常生活，也为后续独立研究补货策略提供了明确场景。
 
----
+***
 
 ## 1. 项目目的与交付范围
 
@@ -20,15 +20,15 @@
 
 ### 1.2 课程硬性要求
 
-| 维度 | 要求 |
-| --- | --- |
-| 页面数量 | 至少 10 个页面 |
-| 用户体系 | 支持注册、登录，至少两类用户 |
-| 业务流程 | 至少 4 个完整业务流程 |
-| 部署环境 | XAMPP + Apache |
-| 数据量 | 平均每表 ≥ 10,000 条记录，且至少两张表各自 > 50,000 条 |
-| 约束与范式 | 满足外键约束，达到 3NF 或 BCNF |
-| 性能 | 页面显示查询耗时；单条插入 < 1s，删除或查询 < 2s |
+| 维度    | 要求                                    |
+| ----- | ------------------------------------- |
+| 页面数量  | 至少 10 个页面                             |
+| 用户体系  | 支持注册、登录，至少两类用户                        |
+| 业务流程  | 至少 4 个完整业务流程                          |
+| 部署环境  | XAMPP + Apache                        |
+| 数据量   | 平均每表 ≥ 10,000 条记录，且至少两张表各自 > 50,000 条 |
+| 约束与范式 | 满足外键约束，达到 3NF 或 BCNF                  |
+| 性能    | 页面显示查询耗时；单条插入 < 1s，删除或查询 < 2s         |
 
 > 数据量目标是后续实现与验证目标，并非已经达到的结果。函数依赖、关系模式、范式论证、性能证据及可复现导入的 SQL 文件仍需后续完成。
 
@@ -42,27 +42,27 @@
 - 人工确认调拨与签收
 - 销售与调拨记录查询
 
-### 1.4 可拓展部分（V4 之外）
+### 1.4 可拓展部分
 
 - 离散事件仿真器
 - 基于 LP 的分配优化
 - 网格动画
 
-车辆排班、制作排队、原料保质期、采购和真实支付均不属于 V4 范围。
+车辆排班、制作排队、原料保质期、采购和真实支付均不属于基础范围。
 
----
+***
 
 ## 2. 系统分层
 
-| 层 | 职责 |
-| --- | --- |
-| 展示层 | 顾客页面、管理员页面，以及可选的动画面板 |
-| 业务层 | PHP 校验请求并执行原子业务操作 |
-| 数据层 | 数据库保存业务事实并维护约束 |
-| 仿真层 | 可选的独立进程，根据外部配置与种子调度事件 |
+| 层   | 职责                                        |
+| --- | ----------------------------------------- |
+| 展示层 | 顾客页面、管理员页面，以及可选的动画面板                      |
+| 业务层 | PHP 校验请求并执行原子业务操作                         |
+| 数据层 | 数据库保存业务事实并维护约束                            |
+| 仿真层 | 可选的独立进程，根据外部配置与种子调度事件                     |
 | 优化层 | 可选求解器向仿真器返回分配方案，由仿真器安排运输事件并调用相同的 PHP 业务操作 |
 
----
+***
 
 ## 3. 核心业务操作与边界
 
@@ -100,7 +100,7 @@
 
 普通运行使用服务端时间；未来仿真器按下一事件推进，不采用固定时间步，并一致地提供业务时间戳。结果展示包括当前状态查询和可选网格动画。
 
----
+***
 
 ## 4. 数据模型（ER 模型）
 
@@ -114,151 +114,273 @@
 
 ### 4.1 实体总览
 
-| 实体 | 说明 |
-| --- | --- |
-| `Customer` | 顾客 |
-| `SalesOrder` | 在一家门店发生的一次购买 |
-| `OrderItem` | 订单明细，记录具体饮品、数量和成交单价 |
-| `Drink` | 饮品 |
-| `Category` | 饮品分类（奶茶、果茶、咖啡等） |
-| `Employee` | 员工及角色 |
-| `Store` | 关联到 `Location` 的零售门店 |
-| `Location` | 门店或转运中心的名称、地址、网格坐标及类型 |
-| `Inventory` | 某地点的某种原料库存，记录实际库存、容量和阈值 |
-| `Ingredient` | 原料及计量单位 |
-| `ReplenishmentRequest` | 补货需求 |
-| `Transfer` | 一笔已发出的运输及其时间 |
-| `TransferItem` | 针对请求运输的数量 |
-| `InventoryMovement` | 每次实物库存变化、类型与业务时间 |
+| 实体                     | 说明                      |
+| ---------------------- | ----------------------- |
+| `Customer`             | 顾客                      |
+| `SalesOrder`           | 在一家门店发生的一次购买            |
+| `OrderItem`            | 订单明细，记录具体饮品、数量和成交单价     |
+| `Drink`                | 饮品                      |
+| `Category`             | 饮品分类（奶茶、果茶、咖啡等）         |
+| `Employee`             | 员工及角色                   |
+| `Store`                | 关联到 `Location` 的零售门店    |
+| `Location`             | 门店或转运中心的名称、地址、网格坐标及类型   |
+| `Inventory`            | 某地点的某种原料库存，记录实际库存、容量和阈值 |
+| `Ingredient`           | 原料及计量单位                 |
+| `ReplenishmentRequest` | 补货需求                    |
+| `Transfer`             | 一笔已发出的运输及其时间            |
+| `TransferItem`         | 针对请求运输的数量               |
+| `InventoryMovement`    | 每次实物库存变化、类型与业务时间        |
 
 ### 4.2 销售联系（1–8）
 
-| # | 联系 | 实体对 | 说明 |
-| --- | --- | --- | --- |
-| 1 | `Places` | `Customer` — `SalesOrder` | 顾客可有零到多笔订单；每笔订单必须且只能属于一个顾客 |
-| 2 | `Contains` | `SalesOrder` — `OrderItem` | 每笔订单包含一到多条明细；每条明细只属于一笔订单 |
-| 3 | `For` | `OrderItem` — `Drink` | 每条明细对应一款饮品；一款饮品可出现在零到多条明细中 |
-| 4 | `Receives` | `Store` — `SalesOrder` | 门店可接收零到多笔订单；每笔订单只能归属一家门店 |
-| 5 | `Makes` | `Employee` — `OrderItem` | 员工可制作零到多条明细；每条完成明细必须有一名符合条件的制作人 |
-| 6 | `Classifies` | `Category` — `Drink` | 一个分类可包含零到多款饮品；每款饮品必须且只能属于一个分类 |
-| 7 | `Employs` | `Store` — `Employee` | 门店可有零到多名员工；每名员工固定属于一家门店 |
-| 8 | `AssignedTo` | `Employee` — `Category` | 多对多；被选为制作人的员工必须具备相应分类关联 |
+| # | 联系           | 实体对                        | 说明                              |
+| - | ------------ | -------------------------- | ------------------------------- |
+| 1 | `Places`     | `Customer` — `SalesOrder`  | 顾客可有零到多笔订单；每笔订单必须且只能属于一个顾客      |
+| 2 | `Contains`   | `SalesOrder` — `OrderItem` | 每笔订单包含一到多条明细；每条明细只属于一笔订单        |
+| 3 | `For`        | `OrderItem` — `Drink`      | 每条明细对应一款饮品；一款饮品可出现在零到多条明细中      |
+| 4 | `Receives`   | `Store` — `SalesOrder`     | 门店可接收零到多笔订单；每笔订单只能归属一家门店        |
+| 5 | `Makes`      | `Employee` — `OrderItem`   | 员工可制作零到多条明细；每条完成明细必须有一名符合条件的制作人 |
+| 6 | `Classifies` | `Category` — `Drink`       | 一个分类可包含零到多款饮品；每款饮品必须且只能属于一个分类   |
+| 7 | `Employs`    | `Store` — `Employee`       | 门店可有零到多名员工；每名员工固定属于一家门店         |
+| 8 | `AssignedTo` | `Employee` — `Category`    | 多对多；被选为制作人的员工必须具备相应分类关联         |
 
 ### 4.3 库存与菜单联系（9–13）
 
-| # | 联系 | 实体对 | 说明 |
-| --- | --- | --- | --- |
-| 9 | `LocatedAt` | `Store` — `Location` | 每家门店必须对应一个地点；一个地点关联零或一家门店 |
-| 10 | `Holds` | `Location` — `Inventory` | 地点可拥有零到多个库存记录；每个库存只能属于一个地点 |
-| 11 | `Tracks` | `Inventory` — `Ingredient` | 每个库存对应一种原料；地点与原料的组合必须唯一 |
-| 12 | `Uses` | `Drink` — `Ingredient` | 联系属性 `amount` 表示每标准杯所需的正数用量 |
-| 13 | `Offers` | `Store` — `Drink` | 联系属性 `current_price`、`is_available` 记录门店菜单项售价及上架状态 |
+| #  | 联系          | 实体对                        | 说明                                                 |
+| -- | ----------- | -------------------------- | -------------------------------------------------- |
+| 9  | `LocatedAt` | `Store` — `Location`       | 每家门店必须对应一个地点；一个地点关联零或一家门店                          |
+| 10 | `Holds`     | `Location` — `Inventory`   | 地点可拥有零到多个库存记录；每个库存只能属于一个地点                         |
+| 11 | `Tracks`    | `Inventory` — `Ingredient` | 每个库存对应一种原料；地点与原料的组合必须唯一                            |
+| 12 | `Uses`      | `Drink` — `Ingredient`     | 联系属性 `amount` 表示每标准杯所需的正数用量                        |
+| 13 | `Offers`    | `Store` — `Drink`          | 联系属性 `current_price`、`is_available` 记录门店菜单项售价及上架状态 |
 
 > `is_available` 表示门店是否启用该饮品，不能代替原料检查。网页显示可购买后，其他请求可能先消耗库存，因此 PHP 必须在下单事务中重新检查汇总需求。历史成交单价 `unit_price` 和流水数量 `quantity_delta` 不随售价或配方改变而变化。
 
 ### 4.4 补货与流水联系（14–21）
 
-| # | 联系 | 实体对 | 说明 |
-| --- | --- | --- | --- |
-| 14 | `RequestsFor` | `Inventory` — `ReplenishmentRequest` | 同一库存同时最多存在一个活动请求 |
-| 15 | `Fulfills` | `ReplenishmentRequest` — `TransferItem` | 请求可对应零到多条调拨明细；多个运输任务可共同满足同一请求 |
-| 16 | `Contains` | `Transfer` — `TransferItem` | 调拨包含一到多条明细；全部明细目标与调拨目的地一致 |
-| 17 | `From` | `Transfer` — `Location` | 每次调拨只有一个来源地点 |
-| 18 | `To` | `Transfer` — `Location` | 每次调拨只有一个目的地点；来源与目的地必须不同 |
-| 19 | `Records` | `Inventory` — `InventoryMovement` | 库存可有零到多条流水；余额与流水必须同步维护 |
-| 20 | `Consumption` | `OrderItem` — `InventoryMovement` | 每条完成明细产生一到多条消耗流水 |
-| 21 | `TransferEvent` | `TransferItem` — `InventoryMovement` | 调拨明细对应一到两条流水：先来源出库，后目的地入库 |
+| #  | 联系              | 实体对                                     | 说明                            |
+| -- | --------------- | --------------------------------------- | ----------------------------- |
+| 14 | `RequestsFor`   | `Inventory` — `ReplenishmentRequest`    | 同一库存同时最多存在一个活动请求              |
+| 15 | `Fulfills`      | `ReplenishmentRequest` — `TransferItem` | 请求可对应零到多条调拨明细；多个运输任务可共同满足同一请求 |
+| 16 | `Contains`      | `Transfer` — `TransferItem`             | 调拨包含一到多条明细；全部明细目标与调拨目的地一致     |
+| 17 | `From`          | `Transfer` — `Location`                 | 每次调拨只有一个来源地点                  |
+| 18 | `To`            | `Transfer` — `Location`                 | 每次调拨只有一个目的地点；来源与目的地必须不同       |
+| 19 | `Records`       | `Inventory` — `InventoryMovement`       | 库存可有零到多条流水；余额与流水必须同步维护        |
+| 20 | `Consumption`   | `OrderItem` — `InventoryMovement`       | 每条完成明细产生一到多条消耗流水              |
+| 21 | `TransferEvent` | `TransferItem` — `InventoryMovement`    | 调拨明细对应一到两条流水：先来源出库，后目的地入库     |
 
 ### 4.5 状态机
 
 - **补货请求状态**：`OPEN`、`PARTIAL`、`FULFILLED`、`CANCELLED`（待补货或仍在途时，`OPEN`/`PARTIAL` 保持活动）
 - **调拨状态**：`IN_TRANSIT`、`RECEIVED`
 
----
+***
 
 ## 5. 技术栈
 
 - **Web 后端**：PHP（原子业务操作、事务）
 - **数据库**：MySQL / MariaDB（XAMPP 集成环境）
 - **部署**：XAMPP + Apache
-- **前端**：HTML / CSS（含网格动画面板）
+- **前端**：HTML / CSS / JavaScript（通过 PHP 读取数据库）
 - **可选扩展**：离散事件仿真器（独立进程）、LP 求解器
 
----
+***
 
-## 6. 目录结构
+## 6. 当前实现与目录
 
-```
-milk_tea_management_system/
-├── README.md          # 项目总纲（本文档）
-├── .gitignore         # Git 忽略规则
-├── frontend/          # 静态页面（已实现）
-├── backend/           # PHP 业务层与 API
-├── sql/               # 建表脚本与可复现导入数据
-├── docs/              # ER 图、范式论证与设计文档
-├── tests/             # 测试
-└── sim/               # 可选：仿真器与 LP 优化器
-```
+截至 2026-12-03，主系统已切换为 **HTML / JavaScript → PHP → MySQL / MariaDB**。14 个页面保留原来风格，业务数据以数据库为准。
 
-> 当前已实现：`frontend/` 静态页面与 `tests/` 逻辑校验用例。`backend/`、`sql/`、`docs/`、`sim/` 已建立目录骨架，随后续开发逐步填充，当前正进入 `backend/`。
+| 功能 | 当前行为 |
+| --- | --- |
+| 注册与登录 | 顾客用姓名、手机号、密码注册，以手机号登录；管理员以员工登录名登录。密码保存哈希，服务端校验会话和权限。 |
+| 门店、菜单、配方、员工 | 从数据库加载；无数据时显示空列表，连接失败显示错误，不回退到演示数据。 |
+| 基础维护 | 新建/编辑地点、门店或转运中心、原料、分类、库存、饮品及配方、门店售价/上下架、员工及负责分类。 |
+| 下单 | 服务端重新读取售价、配方和库存，汇总整单需求并选择合资格员工；订单、明细、扣料、流水和必要的补货请求原子提交。 |
+| 我的订单 | 仅查询当前顾客，展示成交单价、杯数与制作员工；每次加载 50 笔，可继续加载。 |
+| 库存维护 | 新库存填写期初量；已有库存以增减量调整并记录流水。修改容量也计入在途承诺。 |
+| 人工调拨 | 请求、来源可调出量、批次均来自数据库；确认即发货，签收才入库。可以取消无在途运输的活动请求。 |
+| 查询与统计 | 当前库存、最近 100 条库存流水、最近 7 个自然日的销售/库存净变动/已签收调拨统计。原料不跨单位相加。 |
+| 耗时 | 业务页面显示最近一次 API 的累计 SQL 执行耗时和 PHP 总处理耗时，尚不是大数据规模性能达标证明。 |
 
-### 当前静态页面（2026-11-30）
+已删除前端固定门店、商品、员工、订单、调拨、统计序列，以及旧 `seed_*.php` 自动灌入脚本。页面会清除旧键 `coffeeciaga.catalog.v1` 和 `cafeciaga.sessionOrders`；浏览器只保留语言偏好。购物车是待提交输入，不充当订单数据库。
 
-- 共 14 个页面。管理员首页和门店菜单均可进入 `admin-maintenance.html`。
-- 顾客注册字段为姓名、手机号、密码；顾客以手机号登录，管理员以员工登录名登录。当前只做表单校验与页面跳转，不做真实身份验证，不保存或输出密码。
-- 维护页支持新增饮品、编辑资料与每标准杯配方、按门店设置售价和上下架，以及修改现有员工的资料与负责分类。名称、分类、描述和配方由各店共用；售价和上架状态仅作用于选中的门店。
-- 维护数据使用浏览器 `localStorage`（`coffeeciaga.catalog.v1`）；页面共用 `assets/js/catalog.js`。打开或刷新门店菜单后可以看到保存结果。演示员工没有密码记录，密码哈希以后由 PHP 管理。
-- 下单前汇总整单各原料需求，列出缺料的需求量和现有量；失败时保留购物车，不记录订单。通过时仍只记录会话内演示订单，**不扣减库存，也不新增库存流水**。
-- 已删除员工入职日期、门店营业状态及运输成本；转运统计保留签收数量和运输用时。原有调拨页面继续使用静态演示逻辑，真实出入库留给后端。
+此前备份的静态网页仍可单独展示。主系统不能再通过双击 HTML 或 Python 静态服务器完整运行。
 
-请通过同一个本地 HTTP 地址访问页面，以便跨页面共享演示数据；直接打开 `file://` 文件时，各浏览器的存储隔离行为可能不同。在本目录运行：
+    milk_tea_management_system/
+    ├── frontend/                    # 14 个页面与统一样式
+    │   └── assets/js/
+    │       ├── main.js              # 文案、语言、登录表单
+    │       ├── catalog.js           # PHP 请求与数据库快照，无业务种子
+    │       ├── live.js              # 菜单、订单、库存、调拨、统计
+    │       └── maintenance.js       # 数据库维护表单
+    ├── backend/
+    │   ├── api/                    # 认证、读取、业务写入
+    │   ├── lib/                    # 事务、校验、查询
+    │   ├── config/database.php      # 数据库配置
+    │   ├── scripts/                # 仅 CLI 的安装、旧库迁移
+    │   └── router.php              # 本地 PHP 开发路由
+    ├── sql/01_schema.sql            # 17 张表，无演示 INSERT
+    ├── tests/                      # 隔离库集成、并发、迁移、HTTP 检查
+    ├── docs/                       # 后续范式论证、性能材料
+    ├── sim/                        # 尚未实现的仿真、优化扩展
+    └── tmp/                        # 不提交；迁移备份与测试运行文件
 
-```powershell
-python -m http.server 8766 --bind 127.0.0.1 --directory frontend
-```
+### 6.1 ER 到 SQL
 
-然后打开 `http://127.0.0.1:8766/index.html`。也可以通过 XAMPP Apache 提供这些静态页面。
+14 个实体落为 `customer`、`sales_order`、`order_item`、`drink`、`category`、`employee`、`store`、`location`、`inventory`、`ingredient`、`replenishment_request`、`transfer`、`transfer_item`、`inventory_movement`。
 
-运行针对性检查：
+三个多对多联系落为：
 
-```powershell
-node --test tests/catalog.test.cjs
-```
-测试阶段启动php服务：
-```
-cd "D:\桌面\database\Db_trail\milk_tea_management_system"
-& "D:\xampp\php\php.exe" -S 127.0.0.1:8000
-```
-然后访问homepage：
-```
-http://127.0.0.1:8000/frontend/index.html   
-```
-重装环境：
-```
-cd "d:\桌面\database\Db_trail\milk_tea_management_system"
+| ER 联系 | SQL 表 | 联系属性 |
+| --- | --- | --- |
+| Uses | `recipe(drink_id, ingredient_id)` | `amount` |
+| Offers | `store_menu(store_id, drink_id)` | `current_price`、`is_available` |
+| AssignedTo | `employee_category(employee_id, category_id)` | 无 |
 
-# 建库建表：用 mysql 的 source，别用 PowerShell 管道
-& "D:\xampp\mysql\bin\mysql.exe" -u root --default-character-set=utf8mb4 -e "source sql/01_schema.sql"
+门店名称、地址、坐标属于 `location`。员工必须关联门店；饮品分类使用外键，`drink` 不保存全局售价；库存由地点持有。调拨明细通过请求推导原料，不重复保存原料 ID。在途量、待安排量、订单合计和统计值通过查询计算。
 
-# 写入管理员（幂等）
-& "D:\xampp\php\php.exe" "backend\scripts\seed_admin.php"
+`replenishment_request.active_inventory_id` 是用于唯一索引的生成列，确保同一库存至多一条活动请求，不是新业务事实。数量使用三位小数，金额使用两位小数；业务计算使用定点整数。
 
-# 验证
-& "D:\xampp\mysql\bin\mysql.exe" -u root -e "USE milk_tea_ms; SELECT employee_id, login_name, role FROM employee;"
-```
+主外键、唯一性和行内 CHECK 由 SQL 保证。STORE 地点对应门店、饮品至少一种配料、制作员工资格、调拨明细目标一致、流水数量和原子记账等跨表规则由 PHP 事务维护。任意直接 SQL 写入不会自动执行 PHP 业务规则。
 
+### 6.2 当前补货与并发策略
 
-可复现的整单校验示例：在默认菜单中选黑糖奶茶和拿铁各 160 杯，两款单独购买均有足够原料，合计需要 64 L 牛奶，超过 60 L 的演示库存，因此整单拒绝。库存快照始终保持不变。
+- 低于补货点且没有活动请求时，请求量为 `reserve_level - on_hand - 在途量`，为正才创建。
+- 已有活动请求时不重复创建；签收后若仍低于补货点，再检查新请求。
+- 发货校验来源保留量、待安排量，以及目的地“现有库存＋全部在途＋本次调入”是否超容量。
+- 业务写入使用 InnoDB 事务，按地点 ID 顺序锁定地点行，统一串行化这些写入。当前采用保守锁策略；大规模负载下仍需评估细粒度锁。
+- 普通业务时间统一为 UTC+8；仿真时间注入、事件堆、自动调拨和 LP 接口尚未实现。
+- 提交按钮有防重复点击，但没有跨请求幂等键。提交后若网络中断，应先查看“我的订单”再决定重试。
+- 历史成交单价、消耗量和制作员工 ID 保留；名称、员工姓名及统计用的饮品分类关联当前主数据，没有额外添加历史名称/分类快照。
 
----
+## 7. 安装、迁移与启动
 
-## 7. 后续工作与里程碑
+要求 PHP 8.1+，启用 `pdo_mysql`、`mbstring`；使用支持并执行 CHECK 的 MariaDB 10.4+ 或 MySQL 8.0.16+。已在 XAMPP PHP 8.2.12 / MariaDB 10.4.32 的隔离测试库验证。
 
-- [ ] 函数依赖与关系模式设计
-- [ ] 3NF / BCNF 范式论证
-- [ ] 建表脚本与约束（主键、外键、唯一约束）
-- [ ] 可复现导入的数据生成脚本（满足数据量目标）
-- [ ] 10+ 页面、注册登录、两类用户
-- [ ] 四条完整业务流程实现
-- [ ] 性能证据（查询耗时、插入/删除/查询时限）
-- [ ] 可选：仿真器、LP 优化与网格动画
+### 7.1 数据库配置
+
+先在 XAMPP 启动 MySQL。默认连接 `127.0.0.1:3306`、库名 `milk_tea_ms`、用户 `root`、空密码。可用 `DB_HOST`、`DB_PORT`、`DB_NAME`、`DB_USER`、`DB_PASS` 环境变量覆盖，也可在 Git 忽略的 `backend/config/database.local.php` 返回：
+
+    <?php
+    return [
+        'host' => '127.0.0.1',
+        'port' => '3306',
+        'name' => 'milk_tea_ms',
+        'user' => 'root',
+        'pass' => '',
+    ];
+
+不要将本机密码写进已跟踪的文件。
+
+### 7.2 全新安装
+
+在项目根目录运行：
+
+    & "D:\xampp\php\php.exe" backend/scripts/setup.php
+
+脚本创建缺失的库和表，提示填写第一家实际门店的名称、地址、网格坐标，以及管理员姓名、登录名、密码。第一家门店满足“员工必须属于门店”的 ER 约束。密码也可由临时环境变量 `APP_ADMIN_PASSWORD` 提供；CLI 手工输入密码时字符可见。
+
+没有默认管理员密码，不生成示例顾客、饮品、配方、库存或订单。已有管理员时不覆盖其密码。如果已手工导入 `sql/01_schema.sql`，仍可运行安装脚本创建首个管理员。
+
+`01_schema.sql` 只用于空库，故意不对表使用 IF NOT EXISTS，以免把旧结构误当作已升级。
+
+### 7.3 旧库迁移
+
+适用于此前只有认证表，或另有 `store`、`ingredient`、`product`、`recipe`、`store_ingredient` 的版本。先停止 Web 服务，避免迁移时继续写入。
+
+查看计划和行数：
+
+    & "D:\xampp\php\php.exe" backend/scripts/migrate_legacy.php
+
+正式执行：
+
+    & "D:\xampp\php\php.exe" backend/scripts/migrate_legacy.php --apply
+
+执行顺序：
+
+1. 填写第一家实际门店。
+2. 完整备份旧表与记录到 `tmp/legacy-backup-时间-随机标识.sql`；备份失败即停止。
+3. 重建 17 张 ER 表，清除旧门店、商品、配方、原料和库存演示数据。
+4. 保留所有既有顾客/员工 ID、登录信息和密码哈希，把旧员工关联到新填的实际门店。不会猜测哪些账号是测试账号，也不会替换密码。
+5. 对已对齐的结构或含未知表的库拒绝重复清空。
+
+MySQL/MariaDB DDL 不能整体回滚。请保留备份；如中途失败，先在另一个空库导入备份检查，再处理原库。备份含账号哈希，不提交 Git、不公开下载。启动网页不会自动执行迁移。
+
+### 7.4 访问主系统
+
+本地开发，在项目根目录运行：
+
+    & "D:\xampp\php\php.exe" -S 127.0.0.1:8000 -t . backend/router.php
+
+访问 `http://127.0.0.1:8000/frontend/index.html`。使用这个路由器只开放前端和 API，屏蔽配置、迁移脚本、SQL、测试和备份。
+
+课程部署使用 XAMPP Apache：完整项目放入 htdocs，或配置 Alias/VirtualHost；启用 mod_rewrite，允许项目 .htaccess。访问 `/milk_tea_management_system/frontend/index.html`。前端与 API 必须保持同源和相对目录。PHP 内置服务器仅供开发。
+
+### 7.5 从空数据开始
+
+1. 管理员进入“基础维护 → 地点、库存与分类”，创建原料、分类、其他门店及转运中心。
+2. 为各地点创建库存，填写期初量、容量、补货点和保留量。期初量记录 OPENING 流水，后续增减记录 ADJUSTMENT。
+3. 在“菜单与配方”建立饮品、配方，为选定门店设置价格和上下架。
+4. 在“员工与分类”新增员工，或为现有管理员分配制作分类。每家售卖门店都要有合资格制作员工。
+5. 顾客自行注册下单；管理员查看库存、补货、调拨、流水和统计。
+
+已有库存或配方使用的原料不能直接改单位；现有员工不能通过编辑改归属门店。维护以新建、编辑为主，不提供任意删除历史业务记录的入口。
+
+## 8. 接口与验证
+
+读取使用 `GET backend/api/data.php?view=...`：
+
+| view | 权限 | 内容 |
+| --- | --- | --- |
+| catalog | 已登录 | 门店、分类、饮品、菜单；管理员额外获得地点、原料、库存、配方、员工 |
+| orders | 顾客 | 本人订单，offset 分页，每页 50 笔 |
+| transfers | 管理员 | 请求和调拨各最多 200 条，活动优先，返回总数 |
+| movements | 管理员 | 指定 inventory_id 最近 100 条流水 |
+| statistics | 管理员 | 最近 7 个自然日的真实汇总 |
+
+写入使用 `POST backend/api/business.php`，发送 JSON 和登录 Cookie。action 为 `checkout`、`maintenance`、`dispatch`、`receive`、`cancel_request`。失败会返回错误，前端不会补造成功结果。原注册、登录、会话检查、退出接口保留。
+
+以下检查会重建指定测试库，必须使用独立的 **_test 库名**，不能指向主库：
+
+    $env:DB_NAME = "milk_tea_er_test"
+    & "D:\xampp\php\php.exe" tests/integration.php
+    & "D:\xampp\php\php.exe" tests/concurrency.php
+
+集成检查覆盖 17 表、空初始化、整单回滚、制作员工、成交价、补货请求、发货扣库、在途分配、防重复签收、提前签收、取消限制、历史价/耗料和流水余额。并发检查使用两个独立 PHP 进程争抢最后一杯，预期只提交一单。
+
+迁移检查使用另一个测试库：
+
+    $env:DB_NAME = "milk_tea_legacy_test"
+    & "D:\xampp\php\php.exe" tests/migration.php
+
+HTTP 检查前重新初始化集成测试库，然后让 PHP 测试服务器连接它：
+
+    $env:DB_NAME = "milk_tea_er_test"
+    & "D:\xampp\php\php.exe" tests/integration.php
+    & "D:\xampp\php\php.exe" -S 127.0.0.1:8766 -t . backend/router.php
+
+另一个终端运行：
+
+    node tests/http_smoke.cjs
+
+检查实际 HTTP 登录、角色隔离、目录/订单/统计读取、下单、退出和私有路径屏蔽。测试账号只存在于测试脚本初始化的 _test 库。
+
+测试结束后停止测试 PHP 服务，并在主系统终端移除测试配置：
+
+    Remove-Item Env:DB_NAME -ErrorAction SilentlyContinue
+    Remove-Item Env:DB_PORT -ErrorAction SilentlyContinue
+
+## 9. 尚未完成的课程交付与扩展
+
+- [x] 定稿 ER 对应的 17 表、主外键、唯一性与行内约束
+- [x] 14 个页面、真实注册登录、顾客与管理员权限
+- [x] 基础维护、整单销售扣料、人工调拨签收、真实查询
+- [x] SQL 耗时显示，事务、HTTP、迁移与并发针对性检查
+- [ ] 函数依赖、关系模式、3NF / BCNF 正式论证
+- [ ] 满足课程规模的数据生成与可复现 SQL 导出
+- [ ] 大数据条件下插入、查询、删除性能证据与索引优化
+- [ ] 大目录服务端分页、完整历史筛选与更细粒度锁
+- [ ] XAMPP Apache 最终部署验收与报告
+- [ ] 可选：离散事件仿真、LP 优化、网格动画
+
+当前目录一次加载，调拨列表和流水有明确上限。小规模业务闭环通过检查，不代表已满足课程数据量、性能和文档的全部要求。仿真配置、种子、事件堆和优化器状态仍不进入业务表。
