@@ -14,7 +14,7 @@ async function request(path, body, cookie) {
 (async()=>{
   assert.equal((await request("/frontend/index.html")).status,200);
   assert.equal((await request("/backend/api/data.php")).status,401);
-  for (const path of ["/backend/scripts/setup.php","/backend/config/database.php","/sql/01_schema.sql","/.git/config","/tmp/legacy-backup.sql"]) {
+  for (const path of ["/backend/scripts/setup.php","/backend/config/database.php","/sql/01_schema.sql","/.git/config","/tmp/legacy-backup.sql","/sim/config.php","/sim/runs/test/dataset.sql"]) {
     assert.equal((await request(path)).status,404);
   }
   const admin=await request("/backend/api/admin_login.php",{login_name:"test-admin",password:"test-password"});
@@ -34,8 +34,10 @@ async function request(path, body, cookie) {
   const publicCatalog=await request("/backend/api/data.php?view=catalog",undefined,customer.cookie);
   assert.ok(!publicCatalog.data.employees && !publicCatalog.data.inventory);
   const store=publicCatalog.data.stores[0].id,drink=publicCatalog.data.drinks[0].id;
-  const order=await request("/backend/api/business.php",{action:"checkout",store_id:store,items:[{drink_id:drink,quantity:1,price:0.01,maker_employee_id:9999}]},customer.cookie);
+  const order=await request("/backend/api/business.php",{action:"checkout",store_id:store,time:"2000-01-01 00:00:00",ordered_at:"2000-01-01 00:00:00",items:[{drink_id:drink,quantity:1,price:0.01,maker_employee_id:9999}]},customer.cookie);
   assert.equal(order.status,200);assert.ok(order.data.order.order_id || order.data.order.id);
+  const serverTime=Date.parse(order.data.ordered_at.replace(" ","T")+"+08:00");
+  assert.ok(Number.isFinite(serverTime) && Math.abs(serverTime-Date.now())<60000,"HTTP callers cannot inject the trusted virtual clock");
   assert.equal(Number(order.data.order.items[0].price),Number(publicCatalog.data.menus.find(m=>Number(m.drink_id)===Number(drink)&&Number(m.store_id)===Number(store)).current_price));
   const after=await request("/backend/api/data.php?view=orders",undefined,customer.cookie);
   assert.equal(after.data.total,before.data.total+1);

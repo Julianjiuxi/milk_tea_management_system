@@ -55,7 +55,14 @@ function business_transaction(callable $work) {
         $pdo->commit(); return $result;
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
 }
-function business_time(): string { return (string)row('SELECT CURRENT_TIMESTAMP(3) AS t')['t']; }
+/** Optional trusted clock input for offline callers; HTTP actions never forward it. */
+function business_time(?string $override = null): string {
+    if ($override === null) return (string)row('SELECT CURRENT_TIMESTAMP(3) AS t')['t'];
+    $format = strlen($override) === 19 ? 'Y-m-d H:i:s' : 'Y-m-d H:i:s.v';
+    $date = DateTimeImmutable::createFromFormat('!' . $format, $override, new DateTimeZone('Asia/Shanghai'));
+    if (!$date || $date->format($format) !== $override) throw new BusinessError('Use a valid business timestamp with optional three-digit milliseconds.');
+    return $date->format('Y-m-d H:i:s.v');
+}
 function require_record(string $table, string $column, int $id): array {
     // table/column are internal constants, never request strings.
     $r = row("SELECT * FROM $table WHERE $column = ?", [$id]);
@@ -107,11 +114,11 @@ function ensure_center_inventory_rows(?int $locationId = null): int {
     foreach ($missing as $pair) execute_sql('INSERT INTO inventory(location_id,ingredient_id,on_hand,capacity,reorder_point,reserve_level) VALUES(?,?,0,NULL,0,0)', [$pair['location_id'],$pair['ingredient_id']]);
     return count($missing);
 }
-function save_center_inventory(array $body): array {
+function save_center_inventory(array $body, ?string $time = null): array {
     $locationId = positive_id($body['location_id'] ?? '');
     $items = $body['items'] ?? [];
     if (!is_array($items) || !$items || count($items) > 1000) throw new BusinessError('Provide 1–1000 center inventory entries.');
-    return business_transaction(function() use ($locationId,$items) {
+    return business_transaction(function() use ($locationId,$items,$time) {
         $location = require_record('location','location_id',$locationId);
         if ($location['location_type'] !== 'CENTER') throw new BusinessError('Select a transfer center.');
         $created = ensure_center_inventory_rows($locationId); $seen = []; $prepared = [];
@@ -132,7 +139,7 @@ function save_center_inventory(array $body): array {
             if (!inventory_fits(['capacity'=>null], $target['on_hand'], incoming_units((int)$inv['inventory_id']))) throw new BusinessError('Stock plus incoming quantity exceeds the supported numeric range.');
             $prepared[] = ['inventory'=>$inv,'target'=>$target];
         }
-        $time = business_time(); $updated = 0;
+        $time = business_time($time); $updated = 0;
         foreach ($prepared as $p) {
             $inv = $p['inventory']; $target = $p['target'];
             $changed = $inv['capacity'] !== null;
@@ -146,11 +153,11 @@ function save_center_inventory(array $body): array {
         return ['location_id'=>$locationId,'created'=>$created,'updated'=>$updated,'saved_at'=>$time];
     });
 }
-function place_order(int $customerId, array $body): array {
+function place_order(int $customerId, array $body, ?string $time = null): array {
     $storeId = positive_id($body['store_id'] ?? '');
     $items = $body['items'] ?? null;
     if (!is_array($items) || count($items) < 1 || count($items) > 100) throw new BusinessError('An order requires 1–100 items.');
-    return business_transaction(function() use ($customerId,$storeId,$items) {
+    return business_transaction(function() use ($customerId,$storeId,$items,$time) {
         require_record('customer','customer_id',$customerId);
         $store = require_record('store','store_id',$storeId);
         $prepared = []; $demand = []; $shortages = [];
@@ -181,7 +188,7 @@ function place_order(int $customerId, array $body): array {
             } else $inventories[$ingredientId] = $inv;
         }
         if ($shortages) throw new BusinessError('Insufficient ingredients. The entire order was rejected.', ['shortages'=>$shortages],409);
-        $time = business_time();
+        $time = business_time($time);
         $orderId = insert_id('INSERT INTO sales_order(customer_id,store_id,ordered_at) VALUES(?,?,?)',[$customerId,$storeId,$time]);
         foreach ($prepared as $item) {
             $itemId = insert_id('INSERT INTO order_item(order_id,drink_id,maker_employee_id,quantity,unit_price) VALUES(?,?,?,?,?)',
@@ -198,17 +205,16 @@ function place_order(int $customerId, array $body): array {
         return ['order_id'=>$orderId,'ordered_at'=>$time];
     });
 }
-function dispatch_transfer(array $body): array {
+function dispatch_transfer(array $body, ?string $time = null): array {
     $source = positive_id($body['source_location_id'] ?? '');
     $destination = positive_id($body['destination_location_id'] ?? '');
     $items = $body['items'] ?? [];
     if ($source === $destination || !is_array($items) || !$items || count($items)>100) throw new BusinessError('Select distinct locations and 1–100 transfer items.');
     $eta = $body['expected_arrival_at'] ?? null;
     if ($eta !== null && $eta !== '') {
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', (string)$eta);
-        if (!$date || $date->format('Y-m-d H:i:s') !== $eta) throw new BusinessError('Invalid expected arrival time.');
+        $eta = business_time((string)$eta);
     } else $eta = null;
-    return business_transaction(function() use ($source,$destination,$items,$eta) {
+    return business_transaction(function() use ($source,$destination,$items,$eta,$time) {
         require_record('location','location_id',$source); require_record('location','location_id',$destination);
         $requestNeeds=[]; $prepared=[]; $sourceNeeds=[]; $destinationNeeds=[];
         foreach ($items as $input) {
@@ -229,7 +235,7 @@ function dispatch_transfer(array $body): array {
             if (!inventory_fits($dest, fixed_units($dest['on_hand']), incoming_units((int)$dest['inventory_id'])+$destinationNeeds[$dest['inventory_id']])) throw new BusinessError('The destination has insufficient capacity or numeric range, including goods already in transit.',[],409);
             $prepared[]=['request'=>$requestId,'quantity'=>$qty,'origin'=>(int)$origin['inventory_id']];
         }
-        $time=business_time();
+        $time=business_time($time);
         $id=insert_id('INSERT INTO transfer(source_location_id,destination_location_id,dispatched_at,expected_arrival_at) VALUES(?,?,?,?)',[$source,$destination,$time,$eta]);
         foreach ($prepared as $p) {
             $itemId=insert_id('INSERT INTO transfer_item(transfer_id,request_id,quantity) VALUES(?,?,?)',[$id,$p['request'],decimal_value($p['quantity'])]);
@@ -243,8 +249,8 @@ function dispatch_transfer(array $body): array {
         return ['transfer_id'=>$id];
     });
 }
-function receive_transfer(int $id): array {
-    return business_transaction(fn()=>receive_transfer_in_transaction($id, business_time()));
+function receive_transfer(int $id, ?string $time = null): array {
+    return business_transaction(fn()=>receive_transfer_in_transaction($id, business_time($time)));
 }
 /** Caller owns the business transaction/location locks and supplies one event time. */
 function receive_transfer_in_transaction(int $id, string $time, bool $createRequests = true): array {

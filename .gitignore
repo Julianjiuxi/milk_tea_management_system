@@ -26,5 +26,6 @@ composer.phar
 # ===== 运行时产物 / 日志 =====
 *.log
 /tmp/
+/sim/runs/
 
 # 注意：frontend/assets/fonts/*.woff2 属于项目内置资源，需要提交，切勿忽略。
