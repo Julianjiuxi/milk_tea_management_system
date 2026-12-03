@@ -1,4 +1,11 @@
 Options -Indexes
+# Revalidate editable frontend files during local course demonstrations.
+# Keep ETag/Last-Modified so unchanged files can still return 304.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(html|css|js)$">
+        Header always set Cache-Control "no-cache, must-revalidate"
+    </FilesMatch>
+</IfModule>
 RewriteEngine On
 RewriteRule ^$ %{REQUEST_URI}frontend/index.html [R=302,L]
 RewriteRule ^(?!frontend/|backend/api/). - [F,L]

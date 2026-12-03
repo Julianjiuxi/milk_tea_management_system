@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Coffeeciaga · Admin · Store Menu</title>
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261204-menu-layout">
 </head>
 <body class="menu-body" data-require-role="admin">
   <!-- 顶部：返回选店 + 当前店铺名 + 右上角 Staff / Summary -->
@@ -20,7 +20,10 @@
 
   <!-- 菜单主体：左侧饮品列表 + 右侧分类选项卡（管理员视角，点击只查看构成） -->
   <main class="menu-layout">
-    <section class="menu-list" id="admin-menu-list"></section>
+    <!-- Keep the list and its dynamically inserted pager in one column. -->
+    <div class="menu-content">
+      <section class="menu-list" id="admin-menu-list"></section>
+    </div>
     <aside class="menu-tabs" id="admin-menu-tabs"></aside>
   </main>
 

@@ -17,6 +17,8 @@
 
 无需再为正式演示运行两个 `php -S` 命令，也无需修改 `database.local.php` 来回切库。8080/8081 仅监听 127.0.0.1，供本机课程展示；没有为这两个入口开放公网或局域网访问。
 
+修改前端文件后无需重启 Apache：两个入口直接读取工作区源码。项目 `.htaccess` 为 HTML、CSS 和 JS 设置 `Cache-Control: no-cache, must-revalidate`，浏览器再次请求时会检查更新，未变化的文件仍可返回 304。首次从旧缓存规则切换时可用 Ctrl+F5；若旧菜单页面仍未更新，访问 `/frontend/menu.html?store_id=1&layout=20261204`（管理员为 `/frontend/admin-store-menu.html?store_id=1&layout=20261204`，门店编号按实际选择），让浏览器重新获取 HTML。菜单页同时使用带版本号的样式地址，避免新 HTML 配上旧 CSS。
+
 停止时在 XAMPP 停止 Apache；需要停止数据库时再停止 MySQL。本次未注册新的 Windows 服务或设置开机自启。既有 XAMPP 的 80/443 配置保留。
 
 ## 2. 数据库与访问隔离的实现
