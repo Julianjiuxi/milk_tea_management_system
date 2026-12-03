@@ -188,7 +188,11 @@ function dispatch_transfer(array $body): array {
     });
 }
 function receive_transfer(int $id): array {
-    return business_transaction(function() use ($id) {
+    return business_transaction(fn()=>receive_transfer_in_transaction($id, business_time()));
+}
+/** Caller owns the business transaction/location locks and supplies one event time. */
+function receive_transfer_in_transaction(int $id, string $time, bool $createRequests = true): array {
+        if (!db()->inTransaction()) throw new LogicException('Receipt requires a business transaction.');
         $transfer=require_record('transfer','transfer_id',$id);
         if ($transfer['status']!=='IN_TRANSIT') throw new BusinessError('This transfer has already been received.',[],409);
         $items=rows('SELECT ti.*,r.inventory_id FROM transfer_item ti JOIN replenishment_request r ON r.request_id=ti.request_id WHERE ti.transfer_id=?',[$id]);
@@ -200,7 +204,6 @@ function receive_transfer(int $id): array {
             if ((int)$inv['location_id'] !== (int)$transfer['destination_location_id']) throw new BusinessError('Invalid transfer destination.');
             if (fixed_units($inv['on_hand'])+$qty>fixed_units($inv['capacity'])) throw new BusinessError('Receipt would exceed the destination capacity.',[],409);
         }
-        $time=business_time();
         execute_sql("UPDATE transfer SET status='RECEIVED',received_at=? WHERE transfer_id=?",[$time,$id]);
         foreach ($items as $item) movement((int)$item['inventory_id'],fixed_units($item['quantity']),'RECEIPT',$time,null,(int)$item['transfer_item_id']);
         foreach ($sums as $invId=>$qty) execute_sql('UPDATE inventory SET on_hand=on_hand+? WHERE inventory_id=?',[decimal_value($qty),$invId]);
@@ -210,9 +213,8 @@ function receive_transfer(int $id): array {
             $status=$totals['received']>=fixed_units($request['requested_quantity'])?'FULFILLED':'PARTIAL';
             execute_sql('UPDATE replenishment_request SET status=? WHERE request_id=?',[$status,$requestId]);
         }
-        foreach (array_keys($sums) as $invId) ensure_request((int)$invId,$time);
+        if ($createRequests) foreach (array_keys($sums) as $invId) ensure_request((int)$invId,$time);
         return ['transfer_id'=>$id];
-    });
 }
 function cancel_request(int $id): array {
     return business_transaction(function() use ($id) {

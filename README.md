@@ -190,40 +190,44 @@
 
 截至 2026-12-03，主系统已切换为 **HTML / JavaScript → PHP → MySQL / MariaDB**。14 个页面保留原来风格，业务数据以数据库为准。
 
-| 功能 | 当前行为 |
-| --- | --- |
-| 注册与登录 | 顾客用姓名、手机号、密码注册，以手机号登录；管理员以员工登录名登录。密码保存哈希，服务端校验会话和权限。 |
-| 门店、菜单、配方、员工 | 从数据库加载；无数据时显示空列表，连接失败显示错误，不回退到演示数据。 |
-| 基础维护 | 新建/编辑地点、门店或转运中心、原料、分类、库存、饮品及配方、门店售价/上下架、员工及负责分类。 |
-| 下单 | 服务端重新读取售价、配方和库存，汇总整单需求并选择合资格员工；订单、明细、扣料、流水和必要的补货请求原子提交。 |
-| 我的订单 | 仅查询当前顾客，展示成交单价、杯数与制作员工；每次加载 50 笔，可继续加载。 |
-| 库存维护 | 新库存填写期初量；已有库存以增减量调整并记录流水。修改容量也计入在途承诺。 |
-| 人工调拨 | 请求、来源可调出量、批次均来自数据库；确认即发货，签收才入库。可以取消无在途运输的活动请求。 |
-| 查询与统计 | 当前库存、最近 100 条库存流水、最近 7 个自然日的销售/库存净变动/已签收调拨统计。原料不跨单位相加。 |
-| 耗时 | 业务页面显示最近一次 API 的累计 SQL 执行耗时和 PHP 总处理耗时，尚不是大数据规模性能达标证明。 |
+| 功能          | 当前行为                                                                            |
+| ----------- | ------------------------------------------------------------------------------- |
+| 注册与登录       | 顾客用姓名、手机号、密码注册，以手机号登录；管理员以员工登录名登录。密码保存哈希，服务端校验会话和权限。                            |
+| 门店、菜单、配方、员工 | 从数据库加载；无数据时显示空列表，连接失败显示错误，不回退到演示数据。                                             |
+| 基础维护        | 新建/编辑地点、门店或转运中心、原料、分类、库存、饮品及配方、门店售价/上下架、员工及负责分类。                                |
+| 下单          | 服务端重新读取售价、配方和库存，汇总整单需求并选择合资格员工；订单、明细、扣料、流水和必要的补货请求原子提交。                         |
+| 我的订单        | 仅查询当前顾客，展示成交单价、杯数与制作员工；每次加载 50 笔，可继续加载。                                         |
+| 库存维护        | 新库存填写期初量；已有库存以增减量调整并记录流水。修改容量也计入在途承诺。                                           |
+| 人工调拨        | 请求、来源可调出量、批次均来自数据库；确认即发货，签收才入库。可以取消无在途运输的活动请求。                                  |
+| 查询与统计       | 当前库存、最近 100 条库存流水、最近 7 个自然日的销售/库存净变动/已签收调拨统计。原料不跨单位相加。                          |
+| 菜单与库存初始化    | CLI 读取 Markdown 的 40 款单品，覆盖当前各店模板菜单并恢复默认库存；统一签收在途调拨、取消未发货余量、补记平账流水，支持只读预览与幂等重跑。 |
+| 耗时          | 业务页面显示最近一次 API 的累计 SQL 执行耗时和 PHP 总处理耗时，尚不是大数据规模性能达标证明。                          |
 
 已删除前端固定门店、商品、员工、订单、调拨、统计序列，以及旧 `seed_*.php` 自动灌入脚本。页面会清除旧键 `coffeeciaga.catalog.v1` 和 `cafeciaga.sessionOrders`；浏览器只保留语言偏好。购物车是待提交输入，不充当订单数据库。
 
 此前备份的静态网页仍可单独展示。主系统不能再通过双击 HTML 或 Python 静态服务器完整运行。
 
-    milk_tea_management_system/
-    ├── frontend/                    # 14 个页面与统一样式
-    │   └── assets/js/
-    │       ├── main.js              # 文案、语言、登录表单
-    │       ├── catalog.js           # PHP 请求与数据库快照，无业务种子
-    │       ├── live.js              # 菜单、订单、库存、调拨、统计
-    │       └── maintenance.js       # 数据库维护表单
-    ├── backend/
-    │   ├── api/                    # 认证、读取、业务写入
-    │   ├── lib/                    # 事务、校验、查询
-    │   ├── config/database.php      # 数据库配置
-    │   ├── scripts/                # 仅 CLI 的安装、旧库迁移
-    │   └── router.php              # 本地 PHP 开发路由
-    ├── sql/01_schema.sql            # 17 张表，无演示 INSERT
-    ├── tests/                      # 隔离库集成、并发、迁移、HTTP 检查
-    ├── docs/                       # 后续范式论证、性能材料
-    ├── sim/                        # 尚未实现的仿真、优化扩展
-    └── tmp/                        # 不提交；迁移备份与测试运行文件
+```
+milk_tea_management_system/
+├── frontend/                    # 14 个页面与统一样式
+│   └── assets/js/
+│       ├── main.js              # 文案、语言、登录表单
+│       ├── catalog.js           # PHP 请求与数据库快照，无业务种子
+│       ├── live.js              # 菜单、订单、库存、调拨、统计
+│       └── maintenance.js       # 数据库维护表单
+├── backend/
+│   ├── api/                    # 认证、读取、业务写入
+│   ├── lib/                    # 事务、校验、查询、可复用初始化模块
+│   ├── config/database.php      # 数据库配置
+│   ├── config/initialization.php # 各原料默认容量及 80%/25%/40% 比例
+│   ├── scripts/                # 仅 CLI 的安装、旧库迁移、数据初始化
+│   └── router.php              # 本地 PHP 开发路由
+├── sql/01_schema.sql            # 17 张表，无演示 INSERT
+├── tests/                      # 隔离库集成、初始化、并发、迁移、HTTP 检查
+├── docs/                       # 菜单模板、数据初始化说明；后续范式/性能材料
+├── sim/                        # 尚未实现的仿真、优化扩展
+└── tmp/                        # 不提交；迁移备份与测试运行文件
+```
 
 ### 6.1 ER 到 SQL
 
@@ -231,11 +235,11 @@
 
 三个多对多联系落为：
 
-| ER 联系 | SQL 表 | 联系属性 |
-| --- | --- | --- |
-| Uses | `recipe(drink_id, ingredient_id)` | `amount` |
-| Offers | `store_menu(store_id, drink_id)` | `current_price`、`is_available` |
-| AssignedTo | `employee_category(employee_id, category_id)` | 无 |
+| ER 联系      | SQL 表                                         | 联系属性                           |
+| ---------- | --------------------------------------------- | ------------------------------ |
+| Uses       | `recipe(drink_id, ingredient_id)`             | `amount`                       |
+| Offers     | `store_menu(store_id, drink_id)`              | `current_price`、`is_available` |
+| AssignedTo | `employee_category(employee_id, category_id)` | 无                              |
 
 门店名称、地址、坐标属于 `location`。员工必须关联门店；饮品分类使用外键，`drink` 不保存全局售价；库存由地点持有。调拨明细通过请求推导原料，不重复保存原料 ID。在途量、待安排量、订单合计和统计值通过查询计算。
 
@@ -261,14 +265,16 @@
 
 先在 XAMPP 启动 MySQL。默认连接 `127.0.0.1:3306`、库名 `milk_tea_ms`、用户 `root`、空密码。可用 `DB_HOST`、`DB_PORT`、`DB_NAME`、`DB_USER`、`DB_PASS` 环境变量覆盖，也可在 Git 忽略的 `backend/config/database.local.php` 返回：
 
-    <?php
-    return [
-        'host' => '127.0.0.1',
-        'port' => '3306',
-        'name' => 'milk_tea_ms',
-        'user' => 'root',
-        'pass' => '',
-    ];
+```
+<?php
+return [
+    'host' => '127.0.0.1',
+    'port' => '3306',
+    'name' => 'milk_tea_ms',
+    'user' => 'root',
+    'pass' => '',
+];
+```
 
 不要将本机密码写进已跟踪的文件。
 
@@ -276,7 +282,9 @@
 
 在项目根目录运行：
 
-    & "D:\xampp\php\php.exe" backend/scripts/setup.php
+```
+& "D:\xampp\php\php.exe" backend/scripts/setup.php
+```
 
 脚本创建缺失的库和表，提示填写第一家实际门店的名称、地址、网格坐标，以及管理员姓名、登录名、密码。第一家门店满足“员工必须属于门店”的 ER 约束。密码也可由临时环境变量 `APP_ADMIN_PASSWORD` 提供；CLI 手工输入密码时字符可见。
 
@@ -290,11 +298,15 @@
 
 查看计划和行数：
 
-    & "D:\xampp\php\php.exe" backend/scripts/migrate_legacy.php
+```
+& "D:\xampp\php\php.exe" backend/scripts/migrate_legacy.php
+```
 
 正式执行：
 
-    & "D:\xampp\php\php.exe" backend/scripts/migrate_legacy.php --apply
+```
+& "D:\xampp\php\php.exe" backend/scripts/migrate_legacy.php --apply
+```
 
 执行顺序：
 
@@ -310,19 +322,48 @@ MySQL/MariaDB DDL 不能整体回滚。请保留备份；如中途失败，先�
 
 本地开发，在项目根目录运行：
 
-    & "D:\xampp\php\php.exe" -S 127.0.0.1:8000 -t . backend/router.php
+```
+& "D:\xampp\php\php.exe" -S 127.0.0.1:8000 -t . backend/router.php
+```
 
 访问 `http://127.0.0.1:8000/frontend/index.html`。使用这个路由器只开放前端和 API，屏蔽配置、迁移脚本、SQL、测试和备份。
 
-课程部署使用 XAMPP Apache：完整项目放入 htdocs，或配置 Alias/VirtualHost；启用 mod_rewrite，允许项目 .htaccess。访问 `/milk_tea_management_system/frontend/index.html`。前端与 API 必须保持同源和相对目录。PHP 内置服务器仅供开发。
+课程部署使用 XAMPP Apache：完整项目放入 htdocs，或配置 Alias/VirtualHost；启用 mod\_rewrite，允许项目 .htaccess。访问 `/milk_tea_management_system/frontend/index.html`。前端与 API 必须保持同源和相对目录。PHP 内置服务器仅供开发。
 
 ### 7.5 从空数据开始
 
-1. 管理员进入“基础维护 → 地点、库存与分类”，创建原料、分类、其他门店及转运中心。
-2. 为各地点创建库存，填写期初量、容量、补货点和保留量。期初量记录 OPENING 流水，后续增减记录 ADJUSTMENT。
-3. 在“菜单与配方”建立饮品、配方，为选定门店设置价格和上下架。
-4. 在“员工与分类”新增员工，或为现有管理员分配制作分类。每家售卖门店都要有合资格制作员工。
-5. 顾客自行注册下单；管理员查看库存、补货、调拨、流水和统计。
+先创建需要的实际门店，再从项目根目录执行：
+
+```
+& "D:\xampp\php\php.exe" backend/scripts/generate_data.php
+```
+
+脚本直接读取 [菜单模板](docs/menu-template.md)，创建或复用 7 个分类、40 款单品、25 种原料和 150 条配方，为**每家当前门店**配置 40 个上架菜单项，并按原料分别估算的容量初始化库存：
+
+| 字段             | 默认值                                     |
+| -------------- | --------------------------------------- |
+| capacity       | 配置中的该原料最大库存，例如牛奶 30 L、冰块 30 kg、熟珍珠 5 kg |
+| reserve\_level | capacity 的 80%                          |
+| reorder\_point | capacity 的 25%                          |
+| on\_hand       | capacity 的 40%                          |
+
+需要查看将影响的数据时，使用只读预览：
+
+```
+& "D:\xampp\php\php.exe" backend/scripts/generate_data.php --dry-run
+```
+
+本脚本是**恢复基线**：重跑会恢复模板售价、上下架、简介、配方与门店库存参数。没有中间业务变化时，不增加任何主数据或库存流水；销售后再跑则以 ADJUSTMENT 恢复库存。新增门店后再次执行，会自动补齐新店。
+
+初始化会在同一事务内签收**全库**在途调拨，保留原出库记录，统一使用本次初始化时间写入签收与新流水。全量收到的请求转为 FULFILLED，未发出的剩余需求转为 CANCELLED；已收到的部分与原请求量保留。先签收再重置门店库存，最后核对流水余额。任何异常整批回滚。
+
+后续操作：
+
+1. 在“员工与分类”配置现有员工的制作分类；JSON 报告中的 staff\_gaps 会列出缺口。脚本不虚构员工或修改账号权限。
+2. 转运中心单独配置库存和阈值；它不套用门店默认值。40% 初始库存低于 80% 保留量，因此门店初始可调出量为 0，来源补足至保留量以上后才能调拨。
+3. 顾客注册下单，管理员查看库存、请求、调拨、流水和统计。需要新商品或独立门店售价时仍可通过基础维护修改。
+
+容量依据、25 种默认值、时间语义、幂等边界与公共模块接口见 [数据初始化说明](docs/data-initialization.md)。当前注册模块为 menu；转运中心备货、员工、顾客及规模历史数据可沿用 run\_data\_initialization() 扩展，尚未实现的模块不会被当作成功执行。
 
 已有库存或配方使用的原料不能直接改单位；现有员工不能通过编辑改归属门店。维护以新建、编辑为主，不提供任意删除历史业务记录的入口。
 
@@ -330,45 +371,62 @@ MySQL/MariaDB DDL 不能整体回滚。请保留备份；如中途失败，先�
 
 读取使用 `GET backend/api/data.php?view=...`：
 
-| view | 权限 | 内容 |
-| --- | --- | --- |
-| catalog | 已登录 | 门店、分类、饮品、菜单；管理员额外获得地点、原料、库存、配方、员工 |
-| orders | 顾客 | 本人订单，offset 分页，每页 50 笔 |
-| transfers | 管理员 | 请求和调拨各最多 200 条，活动优先，返回总数 |
-| movements | 管理员 | 指定 inventory_id 最近 100 条流水 |
-| statistics | 管理员 | 最近 7 个自然日的真实汇总 |
+| view       | 权限  | 内容                                |
+| ---------- | --- | --------------------------------- |
+| catalog    | 已登录 | 门店、分类、饮品、菜单；管理员额外获得地点、原料、库存、配方、员工 |
+| orders     | 顾客  | 本人订单，offset 分页，每页 50 笔            |
+| transfers  | 管理员 | 请求和调拨各最多 200 条，活动优先，返回总数          |
+| movements  | 管理员 | 指定 inventory\_id 最近 100 条流水       |
+| statistics | 管理员 | 最近 7 个自然日的真实汇总                    |
 
 写入使用 `POST backend/api/business.php`，发送 JSON 和登录 Cookie。action 为 `checkout`、`maintenance`、`dispatch`、`receive`、`cancel_request`。失败会返回错误，前端不会补造成功结果。原注册、登录、会话检查、退出接口保留。
 
-以下检查会重建指定测试库，必须使用独立的 **_test 库名**，不能指向主库：
+以下检查会重建指定测试库，必须使用独立的 **\_test 库名**，不能指向主库：
 
-    $env:DB_NAME = "milk_tea_er_test"
-    & "D:\xampp\php\php.exe" tests/integration.php
-    & "D:\xampp\php\php.exe" tests/concurrency.php
+```
+$env:DB_NAME = "milk_tea_er_test"
+& "D:\xampp\php\php.exe" tests/integration.php
+& "D:\xampp\php\php.exe" tests/concurrency.php
+```
 
 集成检查覆盖 17 表、空初始化、整单回滚、制作员工、成交价、补货请求、发货扣库、在途分配、防重复签收、提前签收、取消限制、历史价/耗料和流水余额。并发检查使用两个独立 PHP 进程争抢最后一杯，预期只提交一单。
 
+初始化专项检查使用独立测试库，覆盖只读预览、全部菜单、库存比例、重复/并发执行、销售后平账、部分请求取消、中心签收、容量缩小、统一时间和异常回滚：
+
+```
+$env:DB_NAME = "milk_tea_initialization_test"
+& "D:\xampp\php\php.exe" tests/initialization.php
+```
+
 迁移检查使用另一个测试库：
 
-    $env:DB_NAME = "milk_tea_legacy_test"
-    & "D:\xampp\php\php.exe" tests/migration.php
+```
+$env:DB_NAME = "milk_tea_legacy_test"
+& "D:\xampp\php\php.exe" tests/migration.php
+```
 
 HTTP 检查前重新初始化集成测试库，然后让 PHP 测试服务器连接它：
 
-    $env:DB_NAME = "milk_tea_er_test"
-    & "D:\xampp\php\php.exe" tests/integration.php
-    & "D:\xampp\php\php.exe" -S 127.0.0.1:8766 -t . backend/router.php
+```
+$env:DB_NAME = "milk_tea_er_test"
+& "D:\xampp\php\php.exe" tests/integration.php
+& "D:\xampp\php\php.exe" -S 127.0.0.1:8766 -t . backend/router.php
+```
 
 另一个终端运行：
 
-    node tests/http_smoke.cjs
+```
+node tests/http_smoke.cjs
+```
 
-检查实际 HTTP 登录、角色隔离、目录/订单/统计读取、下单、退出和私有路径屏蔽。测试账号只存在于测试脚本初始化的 _test 库。
+检查实际 HTTP 登录、角色隔离、目录/订单/统计读取、下单、退出和私有路径屏蔽。测试账号只存在于测试脚本初始化的 \_test 库。
 
 测试结束后停止测试 PHP 服务，并在主系统终端移除测试配置：
 
-    Remove-Item Env:DB_NAME -ErrorAction SilentlyContinue
-    Remove-Item Env:DB_PORT -ErrorAction SilentlyContinue
+```
+Remove-Item Env:DB_NAME -ErrorAction SilentlyContinue
+Remove-Item Env:DB_PORT -ErrorAction SilentlyContinue
+```
 
 ## 9. 尚未完成的课程交付与扩展
 
@@ -376,8 +434,9 @@ HTTP 检查前重新初始化集成测试库，然后让 PHP 测试服务器连�
 - [x] 14 个页面、真实注册登录、顾客与管理员权限
 - [x] 基础维护、整单销售扣料、人工调拨签收、真实查询
 - [x] SQL 耗时显示，事务、HTTP、迁移与并发针对性检查
+- [x] Markdown 菜单导入、门店库存基线、调拨收尾与幂等初始化模块
 - [ ] 函数依赖、关系模式、3NF / BCNF 正式论证
-- [ ] 满足课程规模的数据生成与可复现 SQL 导出
+- [ ] 满足课程规模的数据生成与可复现 SQL 导出（菜单基线已完成，规模订单/顾客等仍待实现）
 - [ ] 大数据条件下插入、查询、删除性能证据与索引优化
 - [ ] 大目录服务端分页、完整历史筛选与更细粒度锁
 - [ ] XAMPP Apache 最终部署验收与报告
