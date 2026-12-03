@@ -1,13 +1,18 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/menu_template.php';
+require_once __DIR__ . '/customer_generation.php';
 
-/** Public registry for future locations, staffing, customers and history generators. */
+/** Public registry shared by menu setup, customers and future history generators. */
 function data_initialization_modules(): array {
     return ['menu'=>[
         'description'=>'Import the Markdown menu into every current store, settle transfers and reset store stock.',
         'prepare'=>'prepare_menu_initialization',
         'run'=>'initialize_menu_module',
+    ], 'customers'=>[
+        'description'=>'Append customers from the Markdown name/phone pools; preserve existing accounts.',
+        'prepare'=>'prepare_customer_generation',
+        'run'=>'initialize_customers_module',
     ]];
 }
 
@@ -20,12 +25,25 @@ function run_data_initialization(array $modules = ['menu'], array $options = [])
         $prepared[$name] = ($registry[$name]['prepare'])($options);
     }
     if (db()->inTransaction()) throw new LogicException('Initialization owns its transaction.');
-    return business_transaction(function() use ($modules, $registry, $prepared, $options) {
-        $time = business_time(); $dryRun = (bool)($options['dry_run'] ?? false);
-        $report = ['database'=>database_config()['name'], 'initialized_at'=>$time, 'dry_run'=>$dryRun, 'modules'=>[]];
-        foreach ($modules as $name) $report['modules'][$name] = ($registry[$name]['run'])($prepared[$name], $time, $dryRun);
-        return $report;
-    });
+    // Customer-only initialization also works before any location exists. A named lock
+    // serializes generators in that case and stays held until the outer commit completes.
+    $lockName = 'milk_tea_init_' . hash('sha256',database_config()['name']);
+    $lockName = substr($lockName,0,64);
+    $locked = false;
+    try {
+        if (!(bool)($options['dry_run'] ?? false)) {
+            $locked = (int)row('SELECT GET_LOCK(?,30) AS acquired',[$lockName])['acquired'] === 1;
+            if (!$locked) throw new RuntimeException('Another data initialization is running; retry after it finishes.');
+        }
+        return business_transaction(function() use ($modules, $registry, $prepared, $options) {
+            $time = business_time(); $dryRun = (bool)($options['dry_run'] ?? false);
+            $report = ['database'=>database_config()['name'], 'initialized_at'=>$time, 'dry_run'=>$dryRun, 'modules'=>[]];
+            foreach ($modules as $name) $report['modules'][$name] = ($registry[$name]['run'])($prepared[$name], $time, $dryRun);
+            return $report;
+        });
+    } finally {
+        if ($locked) row('SELECT RELEASE_LOCK(?) AS released',[$lockName]);
+    }
 }
 
 function prepare_menu_initialization(array $options): array {
