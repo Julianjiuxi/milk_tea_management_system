@@ -2,7 +2,7 @@
 
 COMP3013 · Database Management Systems · Fall 2026 · Group 11
 
-Report date: 8 December 2026. The cover is generated from the group roster in `build_report.py`. Release identity, SQL checksum and the source archive are inserted at build time. The four finalized ER views follow the report as Appendix A.
+Report date: 9 December 2026. The cover is generated from the group roster in `build_report.py`. Release identity and artifact checksums are inserted at build time. The finalized ER diagram, webpages archive and complete SQL are submitted as three separate files alongside this report.
 
 <!-- page -->
 ## Abstract and submission guide
@@ -13,18 +13,20 @@ The delivered application contains 14 HTML pages and 17 MariaDB tables. Its hist
 
 The report distinguishes the implemented physical schema from its normalized logical decomposition. Most base relations satisfy BCNF under the stated functional dependencies. The deployed schema also retains repeated order prices, a generated active-request key, transfer-state information and ledger event copies. Their limitations and reconstruction-preserving decompositions are explained explicitly; the report does not claim that all 17 physical tables are unconditionally in 3NF or BCNF.
 
-### The two submitted files
+### The four submitted files
 
 | File | Contents and use |
 | --- | --- |
-| COMP3013 26F Group11 Report.pdf | Formal report, finalized ER diagrams, public repository links and an embedded ZIP of the exact submitted source revision. |
+| COMP3013 26F Group11 Report.pdf | Formal report, public repository links, design explanations, evidence and reproduction instructions. |
+| COMP3013 26F Group11 ER Diagram.pdf | Four finalized vector ER views, supplied as a separate PDF. |
+| COMP3013 26F Group11 Webpages.zip | Complete application source packaged from a clean clone of the fixed repository revision. |
 | COMP3013 26F Group11 Database.sql | One complete schema-and-data export. Import into a new, empty database; no CREATE DATABASE or USE statement redirects the import. |
 
-The PDF attachment is named `COMP3013_26F_Group11_Source.zip`. Open the PDF's Attachments panel in a desktop PDF reader to save it. If a browser viewer hides attachments, use the fixed-version source download linked on the cover. The archive includes the webpages, PHP backend, schema, simulator, tests, documentation and evidence; it excludes credentials, local runtime directories and Git internals.
+Upload these four files to their corresponding submission slots. Extract the separate webpages ZIP to obtain the HTML, CSS, JavaScript, PHP backend, schema, simulator, tests, documentation and evidence. It contains the clean clone's tracked files and excludes credentials, local runtime directories and Git internals. The fixed-version source download linked on the cover is an additional access route.
 
 ### Reading map
 
-Sections 1–3 explain the application and workflows. Sections 4–7 document the ER model, relations, dependencies and normalization. Sections 8–11 cover integrity, data generation, performance and verification. Sections 12–14 give reproduction instructions, requirement coverage and contribution attribution. Appendix A contains the four full-size ER views.
+Sections 1–3 explain the application and workflows. Sections 4–7 document the ER model, relations, dependencies and normalization. Sections 8–11 cover integrity, data generation, performance and verification. Sections 12–14 give reproduction instructions, requirement coverage and contribution attribution. The separate ER PDF contains the four full-size diagram views.
 
 <!-- page -->
 ## 1. Problem, objectives and abstraction
@@ -150,7 +152,7 @@ The status is not itself a transport engine. PHP performs the inventory effects 
 <!-- page -->
 ## 4. Conceptual ER model: entities
 
-The finalized Chen model is included as four vector pages in Appendix A. Rectangles denote entities, diamonds denote relationships and ovals denote attributes. Repeated entities across views are the same entity, not additional tables. The model contains 14 distinct entity types and 21 named relationships. Three M:N relationships become explicit associative tables in the 17-table physical design.
+The finalized Chen model is supplied in the separate four-page ER PDF. Rectangles denote entities, diamonds denote relationships and ovals denote attributes. Repeated entities across views are the same entity, not additional tables. The model contains 14 distinct entity types and 21 named relationships. Three M:N relationships become explicit associative tables in the 17-table physical design.
 
 | Entity | Identity and business meaning |
 | --- | --- |
@@ -563,7 +565,7 @@ The local URLs are not an internet service and will not run on the marker's mach
 <!-- page -->
 ## 12. Reviewer reproduction instructions
 
-Use the source ZIP embedded in this PDF or the fixed-version repository download. Install a compatible XAMPP environment (validated with PHP 8.2.12 and MariaDB 10.4.32), start MariaDB, and work from the extracted project root. Existing credentials or preinstalled databases on the author's computer are not required.
+Use the separately submitted webpages ZIP or the fixed-version repository download. Install a compatible XAMPP environment (validated with PHP 8.2.12 and MariaDB 10.4.32), start MariaDB, and work from the extracted project root. Existing credentials or preinstalled databases on the author's computer are not required.
 
 ### 12.1 Import and validate the untouched baseline
 
@@ -613,7 +615,7 @@ Register a customer, place a feasible order and verify its maker, transaction pr
 
 ### Rebuilding this report and locating evidence
 
-The manuscript is `docs/report/final-report.md`. The PDF builder is `docs/report/build_report.py`; its `--help` documents the source archive and commit arguments. It uses ReportLab and pypdf, retains the ER pages as vectors, and embeds the archive without copying runtime secrets. The original ER source PDF is in `docs/report/assets/final-er.pdf`.
+The manuscript is `docs/report/final-report.md`. The PDF builder is `docs/report/build_report.py`; its `--help` documents the source archive, commit and separate ER output arguments. It uses ReportLab and pypdf to create the report and can reproduce the standalone vector ER PDF from `docs/report/assets/final-er.pdf`. The webpages ZIP is submitted independently.
 
 `docs/submission-manifest.json` contains generation configuration, exact export checksum and per-table content fingerprints without database passwords. `docs/submission.md` provides a concise handover checklist. Tests that rebuild `_test` databases must never be pointed at the submitted baseline or normal base database.
 
@@ -622,7 +624,7 @@ The manuscript is `docs/report/final-report.md`. The PDF builder is `docs/report
 
 | Course requirement [1] | Delivered evidence / qualification |
 | --- | --- |
-| Report with problem, functions, assumptions, ER, relations, FDs, keys and contributions | Sections 1–14 and Appendix A. |
+| Report with problem, functions, assumptions, ER, relations, FDs, keys and contributions | Sections 1–14 and the separately submitted ER PDF. |
 | At least 8 entities and 6 relationships | Finalized model: 14 distinct entity types and 21 relationships. |
 | At least 10 pages, login/registration and at least 2 roles | 14 HTML files; customer and administrator authentication and authorization. |
 | At least 4 complete workflows | Registration/ordering, master-data maintenance, stock adjustment, replenishment/dispatch/receipt and history/statistics. |
@@ -631,9 +633,9 @@ The manuscript is `docs/report/final-report.md`. The PDF builder is `docs/report
 | INSERT below 1 s; search/delete below 2 s | All sampled per-table elementary operations passed; timings and more complex query measurements in Section 10. |
 | Display query execution time | Backend timing metadata is displayed by the management UI. |
 | XAMPP / Apache operation | Dual-site local Apache deployment and HTTP evidence. |
-| Final ER, webpages and one importable SQL | ER appended to this report; webpages and backend in PDF source attachment and fixed repository revision; one complete SQL supplied separately. |
+| Final ER, webpages and one importable SQL | Four separate uploads: report PDF, finalized ER PDF, application source ZIP and one complete SQL file. |
 
-The course specification sets the final deadline at 11 December 2026 and asks the group leader to submit one group copy through iSpace using the name COMP3013 26F Group11. The report has no specified page limit; the earlier one-to-two-page constraint applied to the initial ER statement. The two-file packaging here includes the source ZIP inside the PDF, with an external fixed-version fallback. The final iSpace slot configuration still governs uploading.
+The course specification sets the final deadline at 11 December 2026 and asks the group leader to submit one group copy through iSpace using the name COMP3013 26F Group11. The report has no specified page limit; the earlier one-to-two-page constraint applied to the initial ER statement. This package follows the submission page's four required formats: report .pdf, finalized ER .pdf, webpages .zip and database .sql.
 
 ### Remaining boundaries
 
@@ -672,4 +674,4 @@ The team contributed to database modeling, normalization review, visual design, 
 
 [8] MariaDB documentation, [Generated Columns](https://mariadb.com/docs/server/reference/sql-statements/data-definition/create/generated-columns). Accessed 8 December 2026.
 
-All project evidence paths refer to the fixed repository revision identified on the cover and release page. Appendix A follows with the finalized ER views: sales and fulfillment; location, inventory and recipe; replenishment and transfers; and inventory movements.
+All project evidence paths refer to the fixed repository revision identified on the cover and release page. The separate ER PDF contains four finalized views: sales and fulfillment; location, inventory and recipe; replenishment and transfers; and inventory movements.

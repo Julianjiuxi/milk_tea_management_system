@@ -1,9 +1,9 @@
-"""Build the English submission PDF, preserve vector ER pages and attach source.
+"""Build the English report for a four-file course submission.
 
 Requires reportlab and pypdf. The build never reads database credentials or data.
 Example (from repository root):
   python docs/report/build_report.py --commit <SHA> --source-zip <archive.zip> \
-    --output <Report.pdf>
+    --output <Report.pdf> [--er-output <ER-Diagram.pdf>]
 """
 from __future__ import annotations
 
@@ -30,8 +30,8 @@ from reportlab.platypus import (
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "https://github.com/Julianjiuxi/milk_tea_management_system"
-TAG = "course-submission-20261208-r2"
-DATE = "8 December 2026"
+TAG = "course-submission-20261209"
+DATE = "9 December 2026"
 INK = colors.HexColor("#253445")
 ACCENT = colors.HexColor("#74533b")
 PALE = colors.HexColor("#f3f0ec")
@@ -208,14 +208,14 @@ def add_er(writer, source, start_page):
         c = canvas.Canvas(buf, pagesize=(target_w, target_h))
         c.setFillColor(ACCENT)
         c.setFont("TimesReport-Bold", 17)
-        c.drawString(28, target_h - 29, f"Appendix A.{i+1}  |  {titles[i]}")
+        c.drawString(28, target_h - 29, f"ER view {i+1}  |  {titles[i]}")
         c.setFillColor(MUTED)
         c.setFont("TimesReport", 10)
         c.drawString(28, 19, "Finalized ER model; vector diagrams reproduced at landscape A3 size.")
         c.drawRightString(target_w - 28, 19, str(start_page + i))
         c.save()
         page.merge_page(PdfReader(buf).pages[0])
-        writer.add_outline_item(f"Appendix A.{i+1}: {titles[i]}", start_page + i - 1)
+        writer.add_outline_item(f"ER view {i+1}: {titles[i]}", start_page + i - 1)
 
 
 def main():
@@ -224,6 +224,7 @@ def main():
     parser.add_argument("--tag", default=TAG)
     parser.add_argument("--source-zip", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--er-output", type=Path, help="Optional standalone ER PDF output; never appended to the report")
     parser.add_argument("--font-dir", type=Path, default=Path("C:/Windows/Fonts"))
     args = parser.parse_args()
     if not re.fullmatch(r"[0-9a-f]{40}", args.commit):
@@ -254,47 +255,56 @@ def main():
               Paragraph(inline(f"Fixed release: [{args.tag}]({REPO}/tree/{args.tag})"), style["small"]),
               Paragraph(inline(f"[Download the submitted source ZIP]({REPO}/archive/refs/tags/{args.tag}.zip)"), style["small"]),
               Paragraph(f"Source commit: {args.commit}", style["small"]),
-              Spacer(1, 8), Paragraph("Includes the finalized ER diagrams and an embedded source archive. "
-                                               "The complete SQL database is submitted as the second file.", style["small"])]
+              Spacer(1, 8), Paragraph("Four-file submission: this report, the finalized ER PDF, "
+                                     "the webpages ZIP and the complete SQL database.", style["small"])]
     story += parse_manuscript((ROOT / "report/final-report.md").read_text(encoding="utf-8"), style, doc.width)
     story += [PageBreak(), Paragraph("Release identity and artifact verification", style["h1"]),
-              Paragraph("The source archive embedded in this PDF was created with git archive from the exact revision below. "
-                        "It contains tracked source files only. The database export is a separate artifact and its bytes are unchanged "
+              Paragraph("The separately submitted webpages ZIP was packaged from a clean clone of the exact revision below. "
+                        "It contains tracked source files only, with Git internals and local runtime files excluded. "
+                        "The database export is a separate artifact and its bytes are unchanged "
                         "from the verified historical release.", style["body"])]
     release_lines = ["| Artifact | Identity |", "| --- | --- |",
                      f"| Repository | [{REPO}]({REPO}) |",
                      f"| Release tag | [{args.tag}]({REPO}/tree/{args.tag}) |",
                      f"| Source commit | {args.commit} |",
-                     f"| Source ZIP SHA-256 | {archive_hash} |",
+                     f"| Webpages ZIP SHA-256 | {archive_hash} |",
                      f"| SQL size | {manifest['export']['bytes']:,} bytes |",
                      f"| SQL SHA-256 | {manifest['export']['sha256']} |",
                      "| Import acceptance | 17 table fingerprints match; all 16 business checks pass. |",
                      "| Data scale | 583,552 rows; 34,326.59 rows/table on average. |"]
     story.append(make_table(release_lines, style, doc.width))
-    story += [Paragraph("Source archive extraction", style["h2"]),
-              Paragraph("Use the Attachments panel in a PDF reader to save COMP3013_26F_Group11_Source.zip. "
-                        "The PDF attachment and the fixed-version GitHub download contain the same tracked source revision; "
+    story += [Paragraph("Separate submission files", style["h2"]),
+              Paragraph("Upload the report PDF, ER Diagram PDF, Webpages ZIP and Database SQL to the four corresponding slots. "
+                        "Extract the webpages ZIP to obtain the application. The submitted ZIP and the fixed-version "
+                        "GitHub download contain the same tracked source revision; "
                         "their ZIP container bytes may differ. Compare source contents or the stated commit rather than "
                         "assuming identical ZIP checksums for the GitHub-generated download.", style["body"]),
-              Paragraph("The four pages that follow reproduce the finalized ER diagrams as vectors. "
-                        "They use landscape A3 pages so that relationship labels remain legible when zoomed or printed. "
-                        "Appendix page numbering continues the report.", style["body"])]
+              Paragraph("The finalized ER diagram is a separate four-page PDF, extracted from the earlier combined report "
+                        "with standalone view labels and page numbers. Its landscape A3 vector pages retain the original "
+                        "entities, attributes, relationships and cardinalities.", style["body"])]
     doc.build(story)
     reader = PdfReader(pdf_buffer)
     writer = PdfWriter()
     writer.append(reader, import_outline=True)
     body_pages = len(reader.pages)
-    add_er(writer, ROOT / "report/assets/final-er.pdf", body_pages + 1)
-    writer.add_attachment("COMP3013_26F_Group11_Source.zip", archive)
     writer.add_metadata({"/Title": "Coffeeciaga — COMP3013 26F Group11 Final Report",
                          "/Author": "COMP3013 Fall 2026 Group 11",
-                         "/Subject": "Final report, ER diagrams and source-code attachment",
+                         "/Subject": "Final report for the four-file course submission",
                          "/Keywords": "Coffeeciaga, COMP3013, database, ER, BCNF, SQL, Group11"})
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("wb") as target:
         writer.write(target)
+    if args.er_output:
+        er_writer = PdfWriter()
+        add_er(er_writer, ROOT / "report/assets/final-er.pdf", 1)
+        er_writer.add_metadata({"/Title": "Coffeeciaga - COMP3013 26F Group11 Finalized ER Diagram",
+                                "/Author": "COMP3013 Fall 2026 Group 11"})
+        args.er_output.parent.mkdir(parents=True, exist_ok=True)
+        with args.er_output.open("wb") as target:
+            er_writer.write(target)
     summary = {"output": str(args.output), "body_pages": body_pages,
-               "er_pages": 4, "total_pages": len(writer.pages), "commit": args.commit,
+               "er_output": str(args.er_output) if args.er_output else None,
+               "total_pages": len(writer.pages), "commit": args.commit,
                "source_sha256": archive_hash, "sql_sha256": manifest["export"]["sha256"],
                "headings": doc.headings}
     print(json.dumps(summary, ensure_ascii=False, indent=2))

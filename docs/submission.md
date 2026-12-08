@@ -1,14 +1,21 @@
-# Final course submission · 8 December 2026
+# Final course submission · 9 December 2026
 
-The two hand-in files are **COMP3013 26F Group11 Report.pdf** and **COMP3013 26F Group11 Database.sql**. The report includes the finalized ER diagrams and `COMP3013_26F_Group11_Source.zip` as a PDF attachment, so the source webpages/backend are also delivered. Use the PDF reader's Attachments panel; a browser PDF viewer may hide it.
+The submission page requires four separate files:
+
+1. **COMP3013 26F Group11 Report.pdf** - the formal report.
+2. **COMP3013 26F Group11 ER Diagram.pdf** - four finalized vector ER views.
+3. **COMP3013 26F Group11 Webpages.zip** - the complete application from a clean repository clone, including frontend and PHP backend.
+4. **COMP3013 26F Group11 Database.sql** - one complete schema-and-data export.
+
+Upload each file to its corresponding slot. The report links to the repository and identifies the source revision and checksums. The ER diagram and source ZIP are separate artifacts, not PDF attachments.
 
 - Public repository: <https://github.com/Julianjiuxi/milk_tea_management_system>
-- Fixed source revision: [course-submission-20261208-r2](https://github.com/Julianjiuxi/milk_tea_management_system/tree/course-submission-20261208-r2)
-- [Fixed source ZIP](https://github.com/Julianjiuxi/milk_tea_management_system/archive/refs/tags/course-submission-20261208-r2.zip)
+- Fixed source revision: [course-submission-20261209](https://github.com/Julianjiuxi/milk_tea_management_system/tree/course-submission-20261209)
+- [Fixed source ZIP](https://github.com/Julianjiuxi/milk_tea_management_system/archive/refs/tags/course-submission-20261209.zip)
 - [Report manuscript](report/final-report.md), [PDF builder](report/build_report.py), [final ER](report/assets/final-er.pdf)
 - [Fresh SQL import evidence](evidence/submission-import-20261208.json), [validation manifest](submission-manifest.json)
 
-The report and complete SQL are handed in directly. The full database and local credentials are not committed to the public repository. The tag identifies source code, not an online hosted demo. The PDF-embedded ZIP and GitHub ZIP represent the same revision but can have different ZIP byte hashes.
+The full database and local credentials are not committed to the public repository. The tag identifies source code, not an online hosted demo. The submitted webpages ZIP and GitHub ZIP represent the same revision but can have different ZIP byte hashes. The submitted ZIP contains tracked files from a clean clone, excluding `.git`, local configuration, temporary databases, logs and simulation outputs.
 
 ## Import the untouched historical dataset
 
@@ -75,13 +82,16 @@ Python dependencies: `reportlab`, `pypdf`. The default font directory is `C:/Win
 
 ```powershell
 git archive --format=zip --prefix=Coffeeciaga/ `
-  --output=tmp/source.zip course-submission-20261208-r2
-$reportCommit = git rev-parse course-submission-20261208-r2
+  --output=tmp/source.zip course-submission-20261209
+$reportCommit = git rev-parse course-submission-20261209
 python docs/report/build_report.py --commit $reportCommit `
-  --source-zip tmp/source.zip --output tmp/Report.pdf
+  --source-zip tmp/source.zip --output tmp/Report.pdf `
+  --er-output tmp/ER-Diagram.pdf
 ```
 
-The PDF combines the manuscript, release checksum page and four vector ER pages, and embeds the exact `source.zip`. The final submitted PDF was rendered and visually inspected; source archives exclude runtime data and credentials.
+The builder produces the report and a separate four-page vector ER PDF. It reads the source ZIP only to record its checksum. The submitted ER pages were separated from the previous combined report with standalone labels and page numbers; the builder can reproduce the same diagrams from their vector source. The final PDFs were rendered and visually inspected.
+
+For the actual hand-in, the webpages ZIP was packaged from a new clone of the fixed tag, with every archived file checked against its Git blob. `git archive` above is a convenient equivalent source export for local rebuilding; ZIP timestamps and compression can produce a different archive checksum.
 
 ## Scope of the normalization claim
 
