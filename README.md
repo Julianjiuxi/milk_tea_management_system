@@ -4,6 +4,16 @@
 
 面向模拟的连锁饮品店，将顾客购买、饮品配方、原料消耗，以及门店与转运中心之间的补货关联起来。目标是保持业务记录一致，并支持用户查询当前运营状态。饮品消费贴近日常生活，也为后续独立研究补货策略提供了明确场景。
 
+## 最终提交（2026-12-08）
+
+最终交付为英文报告 PDF 与完整数据库 SQL。PDF 已包含定稿 ER 的四张矢量图，并嵌入当前源码 ZIP；源码也可从 [固定提交版本](https://github.com/Julianjiuxi/milk_tea_management_system/tree/course-submission-20261208) 下载。公开仓库保存实现、测试与报告源文件，完整业务数据和本机密码不进入 Git。
+
+- [提交与复现指南](docs/submission.md)：SQL 导入、校验、独立评审管理员和运行步骤。
+- [正式报告正文](docs/report/final-report.md) · [最终 ER 图](docs/report/assets/final-er.pdf) · [PDF 构建脚本](docs/report/build_report.py)。
+- [最终数据校验清单](docs/submission-manifest.json) · [2026-12-08 独立实例重导入结果](docs/evidence/submission-import-20261208.json)：17 表内容指纹一致，16 项业务检查全部通过，583,552 行。
+
+评审使用新建的 `_review` 库，可用 `backend/scripts/create_review_admin.php` 添加本地自选密码的管理员，不需要原作者的账号。先校验原始数据，再添加评审账号；详见复现指南。范式口径仍为“保留 17 张物理表，给出 BCNF 逻辑分解并明确冗余”，不宣称所有物理表严格满足 3NF/BCNF。
+
 ***
 
 ## 1. 项目目的与交付范围
@@ -573,6 +583,7 @@ Remove-Item Env:DB_PORT -ErrorAction SilentlyContinue
 - [x] 大数据条件下插入、查询、删除性能证据与索引优化
 - [x] 大目录服务端分页、完整历史筛选与更细粒度锁
 - [x] XAMPP Apache 双库部署、只读演示入口与最终部署验收报告
+- [x] 最终英文报告、内附 ER 与源码 ZIP、单文件 SQL 提交及独立重导入核验
 - [ ] 可选：在线交互仿真、LP 优化、网格动画（离线事件生成已实现）
 
-本轮三项收尾已归档到 [部署前验收](docs/deployment-readiness.md)。大列表和完整历史按服务端页码访问，小型下拉字典仍整体加载；地点级业务锁已缩小范围，主数据维护保留全地点保护。Apache 部署与复测已完成，可据现有材料汇总课程最终报告和演示。仿真配置、种子、事件堆和优化器状态不进入业务表。
+验收已归档到 [部署前验收](docs/deployment-readiness.md) 与 [最终提交指南](docs/submission.md)。大列表和完整历史按服务端页码访问，小型下拉字典仍整体加载；地点级业务锁已缩小范围，主数据维护保留全地点保护。Apache 部署、课堂演示及最终报告整理已完成。仿真配置、种子、事件堆和优化器状态不进入业务表。

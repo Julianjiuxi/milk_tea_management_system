@@ -1,6 +1,6 @@
 # 验收证据索引
 
-采集日期：2026-12-03。解释与复现步骤见 [性能报告](../performance-report.md)，功能范围见 [部署前验收](../deployment-readiness.md)，范式结论见 [正式论证](../BCNF-rec.md)。
+原性能和 Apache 证据采集日期：2026-12-03；最终提交检查补充于 2026-12-08。解释与复现步骤见 [性能报告](../performance-report.md) 和 [最终提交指南](../submission.md)，功能范围见 [部署前验收](../deployment-readiness.md)，范式结论见 [正式论证](../BCNF-rec.md)。
 
 | 文件 | 内容 |
 |---|---|
@@ -25,5 +25,8 @@
 | apache-workflows.json | 隔离 Apache 入口的注册、维护、库存与调拨写入闭环 |
 | apache-data-integrity.json | 部署前后正式双库全部表内容摘要核对 |
 | apache-source-manifest.json | Apache 部署验收时的源码摘要 |
+| submission-import-20261208.json | 在独立 MariaDB 实例重导入最终 SQL，16 项业务检查及全部 17 表指纹一致 |
+| submission-normalization-20261208.json | 最终导入副本的 6 项范式重建前提复核，均零违规 |
+| reviewer-setup-20261208.json | 评审账号 CLI 的库名保护、缺失密码拒绝、账号创建、密码校验、不输出密码和禁止覆盖验收 |
 
 JSON 中绝对路径指向本机产物；SQL、备份、密码哈希与运行日志不提交 Git。基线报告保留采集进程的原时区偏移，比较耗时不依赖墙上时间；不改写原始样本时间戳。报告中的“最大值”只代表已采样值，不是数学上界。

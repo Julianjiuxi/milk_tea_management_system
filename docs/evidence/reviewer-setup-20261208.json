@@ -1,0 +1,12 @@
+{
+    "checks": {
+        "normal_database_rejected_before_connecting": true,
+        "missing_password_rejected": true,
+        "one_administrator_created": true,
+        "chosen_password_verifies": true,
+        "password_not_in_output": true,
+        "existing_login_and_password_unchanged": true
+    },
+    "passed": true,
+    "scope": "One new test administrator was added only to the imported review copy."
+}

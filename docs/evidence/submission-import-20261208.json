@@ -1,0 +1,53 @@
+{
+    "database": "milk_tea_sim_submission_review",
+    "imported": true,
+    "validation": {
+        "checks": {
+            "table_count": true,
+            "ledger_balances": true,
+            "inventory_bounds": true,
+            "source_and_receipt_movements": true,
+            "order_consumption": true,
+            "no_extra_consumption": true,
+            "orders_have_items": true,
+            "opening_time": true,
+            "business_hours": true,
+            "requests_not_overallocated": true,
+            "foreign_keys": true,
+            "successful_order_target": true,
+            "no_in_transit": true,
+            "no_active_requests": true,
+            "eta_receipts": true,
+            "transport_distance": true
+        },
+        "passed": true,
+        "counts": {
+            "customer": 10003,
+            "location": 4,
+            "store": 3,
+            "category": 7,
+            "drink": 40,
+            "employee": 8,
+            "employee_category": 25,
+            "ingredient": 25,
+            "recipe": 150,
+            "store_menu": 120,
+            "inventory": 100,
+            "sales_order": 50000,
+            "order_item": 101673,
+            "replenishment_request": 8270,
+            "transfer": 7053,
+            "transfer_item": 8270,
+            "inventory_movement": 397801
+        },
+        "total_rows": 583552,
+        "average_rows": 34326.58823529412,
+        "tables_over_50000": [
+            "order_item",
+            "inventory_movement"
+        ],
+        "course_scale_passed": true
+    },
+    "all_table_fingerprints_match": true,
+    "passed": true
+}

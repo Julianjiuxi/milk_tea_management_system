@@ -1,0 +1,97 @@
+{
+  "status": "completed",
+  "configuration": {
+    "start_time": "2026-01-01 00:00:00.000",
+    "seed": 42,
+    "orders": 50000,
+    "open": "07:30",
+    "close": "22:00",
+    "rate_per_minute": 0.25,
+    "mean_cups": 3,
+    "stddev_cups": 1.5,
+    "speed_grid_per_minute": 1,
+    "dispatch_interval_minutes": 5,
+    "center_low": "99999",
+    "center_reset": "999999",
+    "max_virtual_days": 730,
+    "max_attempts_per_order": 20,
+    "progress_every": 1000,
+    "center_id": 4
+  },
+  "fingerprints": {
+    "customer": {
+      "rows": 10003,
+      "sha256": "94ee993494f5925601946f2eeece67b5fe55bff09751797d33268e8e7628ddf7"
+    },
+    "location": {
+      "rows": 4,
+      "sha256": "e4428d1608d54f9444951e2338625e691c1cbf95db7a4b6c5e74dffec83667de"
+    },
+    "store": {
+      "rows": 3,
+      "sha256": "5f658bdf91c596a08fcf9a14e6ff83f87ca7cd32baea948bbb3dbaccdeff396b"
+    },
+    "category": {
+      "rows": 7,
+      "sha256": "a056c1f9a6e014c02af63de0d034ecd9d45c766fddbba7ded86bdb67cf39a251"
+    },
+    "drink": {
+      "rows": 40,
+      "sha256": "3480d245247df13990214294c6c549a35be3c249c503f750e75b1be0b53ac56c"
+    },
+    "employee": {
+      "rows": 8,
+      "sha256": "4631811b5b2f2965bf59ce4036d650fbf81e2499cd04a0f4c5ec823ccffafb49"
+    },
+    "employee_category": {
+      "rows": 25,
+      "sha256": "8f6fbb4b5d565c496ba3338f7f90a19699e93801d587c50d4277625c48292eb7"
+    },
+    "ingredient": {
+      "rows": 25,
+      "sha256": "de8343ad9df2d047f7670d03db5fbc51d65de3aa65c5b3953ad44e6168e043fb"
+    },
+    "recipe": {
+      "rows": 150,
+      "sha256": "1cce3254cdcc30694902b78b8ad7f1500848b449cada6e60fda65ddc67102ab0"
+    },
+    "store_menu": {
+      "rows": 120,
+      "sha256": "a262eec85c9fc7e95ad156f0f59ee501d899226543287069a751d9774f76c5f2"
+    },
+    "inventory": {
+      "rows": 100,
+      "sha256": "ab7784aa611ebc3de0e695fc1f862eabfbc113a0fc9d7fceebfb79576b0c51bf"
+    },
+    "sales_order": {
+      "rows": 50000,
+      "sha256": "24d923ee6837f3f72b96d303cdfcea2dc7792ff13916776870bfb6b4582fff77"
+    },
+    "order_item": {
+      "rows": 101673,
+      "sha256": "98dea8e4478db9508bcfc858cbbf808f326d27a0645f4c1fe60e358a52592098"
+    },
+    "replenishment_request": {
+      "rows": 8270,
+      "sha256": "51c01d9a68922c98aa9230f051d370e07eb12e1ed4fcf085384b5c54ea21f6d2"
+    },
+    "transfer": {
+      "rows": 7053,
+      "sha256": "01baae5bbadbecdf511d351da31098fc996343cd1c6f710ba2b70e621075fa3b"
+    },
+    "transfer_item": {
+      "rows": 8270,
+      "sha256": "1609395ce2bc9b2b34c0b0ede362f743298d02669ef994110ec5b1821d9f2045"
+    },
+    "inventory_movement": {
+      "rows": 397801,
+      "sha256": "18bcde8d7a1217138e4c35fd105bec4e7fc4443be93f3d1d32382dae5eea7701"
+    }
+  },
+  "export": {
+    "filename": "COMP3013 26F Group11 Database.sql",
+    "bytes": 35359410,
+    "sha256": "bb09930b7dabce2f2c0da4a3452d7502ce1a873664aa55a809b74af30f42e7ee"
+  },
+  "purpose": "Validate the unchanged submitted historical baseline before reviewer account creation or business edits."
+}
