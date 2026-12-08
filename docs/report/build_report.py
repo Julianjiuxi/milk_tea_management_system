@@ -30,7 +30,7 @@ from reportlab.platypus import (
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "https://github.com/Julianjiuxi/milk_tea_management_system"
-TAG = "course-submission-20261208"
+TAG = "course-submission-20261208-r2"
 DATE = "8 December 2026"
 INK = colors.HexColor("#253445")
 ACCENT = colors.HexColor("#74533b")

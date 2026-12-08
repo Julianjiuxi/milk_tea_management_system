@@ -3,8 +3,8 @@
 The two hand-in files are **COMP3013 26F Group11 Report.pdf** and **COMP3013 26F Group11 Database.sql**. The report includes the finalized ER diagrams and `COMP3013_26F_Group11_Source.zip` as a PDF attachment, so the source webpages/backend are also delivered. Use the PDF reader's Attachments panel; a browser PDF viewer may hide it.
 
 - Public repository: <https://github.com/Julianjiuxi/milk_tea_management_system>
-- Fixed source revision: [course-submission-20261208](https://github.com/Julianjiuxi/milk_tea_management_system/tree/course-submission-20261208)
-- [Fixed source ZIP](https://github.com/Julianjiuxi/milk_tea_management_system/archive/refs/tags/course-submission-20261208.zip)
+- Fixed source revision: [course-submission-20261208-r2](https://github.com/Julianjiuxi/milk_tea_management_system/tree/course-submission-20261208-r2)
+- [Fixed source ZIP](https://github.com/Julianjiuxi/milk_tea_management_system/archive/refs/tags/course-submission-20261208-r2.zip)
 - [Report manuscript](report/final-report.md), [PDF builder](report/build_report.py), [final ER](report/assets/final-er.pdf)
 - [Fresh SQL import evidence](evidence/submission-import-20261208.json), [validation manifest](submission-manifest.json)
 
@@ -75,8 +75,8 @@ Python dependencies: `reportlab`, `pypdf`. The default font directory is `C:/Win
 
 ```powershell
 git archive --format=zip --prefix=Coffeeciaga/ `
-  --output=tmp/source.zip course-submission-20261208
-$reportCommit = git rev-parse course-submission-20261208
+  --output=tmp/source.zip course-submission-20261208-r2
+$reportCommit = git rev-parse course-submission-20261208-r2
 python docs/report/build_report.py --commit $reportCommit `
   --source-zip tmp/source.zip --output tmp/Report.pdf
 ```

@@ -6,7 +6,7 @@
 
 ## 最终提交（2026-12-08）
 
-最终交付为英文报告 PDF 与完整数据库 SQL。PDF 已包含定稿 ER 的四张矢量图，并嵌入当前源码 ZIP；源码也可从 [固定提交版本](https://github.com/Julianjiuxi/milk_tea_management_system/tree/course-submission-20261208) 下载。公开仓库保存实现、测试与报告源文件，完整业务数据和本机密码不进入 Git。
+最终交付为英文报告 PDF 与完整数据库 SQL。PDF 已包含定稿 ER 的四张矢量图，并嵌入当前源码 ZIP；源码也可从 [固定提交版本](https://github.com/Julianjiuxi/milk_tea_management_system/tree/course-submission-20261208-r2) 下载。公开仓库保存实现、测试与报告源文件，完整业务数据和本机密码不进入 Git。
 
 - [提交与复现指南](docs/submission.md)：SQL 导入、校验、独立评审管理员和运行步骤。
 - [正式报告正文](docs/report/final-report.md) · [最终 ER 图](docs/report/assets/final-er.pdf) · [PDF 构建脚本](docs/report/build_report.py)。

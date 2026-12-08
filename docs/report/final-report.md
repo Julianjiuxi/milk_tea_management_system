@@ -640,19 +640,19 @@ The course specification sets the final deadline at 11 December 2026 and asks th
 The system intentionally omits payment processing, refunds, queues, staff-speed modeling, supplier procurement, online interactive simulation, an LP scheduler and transport animation. Physical normalization migration would require a separately tested schema/API change. Statistics are synthetic and use current category attribution and current threshold settings where indicated. Local performance does not establish an internet deployment capacity or a response-time guarantee under arbitrary load.
 
 <!-- page -->
-## 14. Contribution attribution and references
+## 14. Team contributions and references
 
 ### 14.1 Group responsibilities
 
-Zhang Hanzhi was responsible for the complete technical project: requirements abstraction and ER design, relational design, frontend and PHP implementation, database initialization and simulation-based generation, integrity and performance verification, Apache deployment, integration and the live system demonstration. The following presentation roles are documented separately from technical implementation; they do not imply joint development of code or schema.
+The team contributed to database modeling, normalization review, visual design, implementation and presentation preparation, with responsibilities divided as follows.
 
-| Member | Student ID | Documented responsibility |
+| Member | Student ID | Main responsibilities |
 | --- | --- | --- |
-| He Buwei / 何不为 | 2330005016 | Group presentation team. |
-| Jiang Meishan / 姜美杉 | 2330005022 | Presentation of inventory, replenishment and transfer ER relationships. |
-| Yi Zihao / 易子皓 | 2330005062 | Group presentation team. |
-| Zhang Hanzhi / 张涵之 | 2330005063 | Full technical design, implementation, verification and deployment; live demonstration. |
-| Zheng Zijie / 郑子杰 | 2330005068 | Presentation of sales, order, recipe and employee ER relationships. |
+| He Buwei / 何不为 | 2330005016 | Co-designed the ER model with Zhang Hanzhi. |
+| Jiang Meishan / 姜美杉 | 2330005022 | Frontend visual design and page styling. |
+| Yi Zihao / 易子皓 | 2330005062 | BCNF review of the logical database design. |
+| Zhang Hanzhi / 张涵之 | 2330005063 | ER co-design; application and database implementation, data generation, testing, optimization and deployment; live demonstration. |
+| Zheng Zijie / 郑子杰 | 2330005068 | Presentation slides and organization of project documentation. |
 
 ### 14.2 References and evidence
 
